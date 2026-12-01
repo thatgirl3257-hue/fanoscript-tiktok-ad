@@ -61,20 +61,55 @@ SAFE_BOTTOM = 1620
 SAFE_SIDE = 90
 
 # --------------------------------------------------------------------------
-# Brand look (taken from the purple/magenta palette of fanoscript.com)
+# Brand identity colors – the ONLY colors the design may use.
+# (No pure/harsh black such as #0F0520, and no blue/cyan.)
 # --------------------------------------------------------------------------
+PALETTE = {
+    # core identity (exclusive)
+    "brand_purple": "#5520A8",   # بنفسجي الهوية
+    "dark_purple": "#502985",    # بنفسجي غامق
+    "magenta": "#943999",        # ماجنتا
+    "light_lilac": "#D8ADE3",    # ليلكي فاتح
+    "gem_pink": "#F23CD2",       # وردي الجواهر: marketing bar, buttons, alerts, prices
+    "white": "#FFFFFF",
+    # depth & light (royal purple)
+    "ground_deep": "#240F5F",    # backgrounds
+    "ground_mid": "#3B158A",
+    "light_violet": "#6E2CF2",   # glows & highlights
+    "light_soft": "#9D6BFF",
+    "star_violet": "#7C3AED",    # stars, dividers, thin lines (never bright pink)
+    "star_soft": "#A78BFA",
+}
+
+
+def hex_rgb(value: str) -> tuple[int, int, int]:
+    value = value.lstrip("#")
+    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
+
+
+_P = {name: hex_rgb(h) for name, h in PALETTE.items()}
+
+# Semantic roles used by the code – every value comes from PALETTE.
 COLORS = {
-    "bg_top": (18, 8, 46),
-    "bg_bottom": (58, 18, 120),
-    "glow_1": (224, 64, 251),
-    "glow_2": (98, 70, 255),
-    "accent": (224, 64, 251),
-    "accent_2": (124, 77, 255),
-    "text": (255, 255, 255),
-    "text_muted": (238, 232, 255),     # subtitles: near-white for contrast
-    "panel": (16, 7, 40),              # dark glass panel behind text
-    "shadow": (6, 0, 18),
-    "check": (255, 255, 255),
+    "bg_top": _P["ground_deep"],       # background gradient
+    "bg_bottom": _P["ground_mid"],
+    "bg_glow": _P["brand_purple"],
+    "glow_1": _P["light_violet"],      # soft lights / card glow
+    "glow_2": _P["light_soft"],
+    "glow_3": _P["light_lilac"],
+    "accent": _P["gem_pink"],          # CTA button, highlight badges, progress bar
+    "accent_2": _P["magenta"],         # second stop of pink gradients
+    "brand": _P["brand_purple"],       # logo tile, star badge
+    "brand_dark": _P["dark_purple"],
+    "text": _P["white"],
+    "text_muted": _P["light_lilac"],   # subtitles
+    "panel": _P["ground_deep"],        # glass panel behind text
+    "shadow": _P["ground_deep"],       # shadows: deep purple, never black
+    "check": _P["white"],
+    "star": _P["light_lilac"],         # rating stars
+    "line": _P["star_soft"],           # dividers / thin decorative lines
+    "sparkle": _P["light_lilac"],      # dots & floating particles
+    "outline": _P["white"],            # thin translucent borders
 }
 
 # Readex Pro (OFL) – Arabic + Latin + digits. Static weights bundled in

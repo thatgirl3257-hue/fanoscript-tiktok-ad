@@ -270,7 +270,7 @@ def icon_check(size: int, bg=C["accent"], fg=C["check"]) -> Image.Image:
     return big.resize((size, size), Image.LANCZOS)
 
 
-def icon_star(size: int, color=(255, 214, 79)) -> Image.Image:
+def icon_star(size: int, color=C["star"]) -> Image.Image:
     s = 4
     big = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
     cx = cy = size * s / 2
@@ -284,7 +284,7 @@ def icon_star(size: int, color=(255, 214, 79)) -> Image.Image:
     return big.resize((size, size), Image.LANCZOS)
 
 
-def icon_arrow_left(size: int, color=(255, 255, 255)) -> Image.Image:
+def icon_arrow_left(size: int, color=C["text"]) -> Image.Image:
     """Arrow pointing left = 'forward' in Arabic (RTL) reading direction."""
     s = 4
     big = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
@@ -304,9 +304,10 @@ def make_background(height: int = H + 160) -> Image.Image:
     """Brand gradient + glows + texture. Taller than the frame for slow drift."""
     bg = linear_gradient((W, height), C["bg_top"], C["bg_bottom"]).convert("RGBA")
     for diameter, color, (cx, cy), s in (
-        (1500, C["glow_1"], (W * 0.98, height * 0.10), 0.50),
-        (1600, C["glow_2"], (W * 0.02, height * 0.72), 0.55),
-        (1000, C["glow_1"], (W * 0.50, height * 1.02), 0.30),
+        (1700, C["bg_glow"], (W * 0.50, height * 0.45), 0.70),
+        (1500, C["glow_1"], (W * 0.98, height * 0.10), 0.45),
+        (1600, C["glow_2"], (W * 0.02, height * 0.72), 0.30),
+        (1000, C["glow_3"], (W * 0.50, height * 1.02), 0.18),
     ):
         _place(bg, radial_glow(diameter, color, s), int(cx - diameter / 2), int(cy - diameter / 2))
 
@@ -314,9 +315,9 @@ def make_background(height: int = H + 160) -> Image.Image:
     d = ImageDraw.Draw(tex)
     for y in range(40, height, 64):
         for x in range(32, W, 64):
-            d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(255, 255, 255, 16))
+            d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(*C["sparkle"], 22))
     for i, off in enumerate((-320, -210, 1480, 1600)):
-        d.line((off, 0, off + height * 0.6, height), fill=(255, 255, 255, 12 if i % 2 else 20), width=3)
+        d.line((off, 0, off + height * 0.6, height), fill=(*C["line"], 18 if i % 2 else 28), width=3)
     bg.alpha_composite(tex)
 
     # vignette keeps the eye on the centre and lifts text contrast
@@ -357,7 +358,7 @@ def make_url_pill(text: str, height: int = 88) -> Image.Image:
     fill = Image.new("RGBA", (w, height), (*C["panel"], 150))
     fill.putalpha(rounded_mask((w, height), height // 2).point(lambda a: int(a * 0.6)))
     pill.alpha_composite(fill)
-    pill.alpha_composite(rounded_outline((w, height), height // 2, 2, (255, 255, 255, 110)))
+    pill.alpha_composite(rounded_outline((w, height), height // 2, 2, (*C["outline"], 110)))
     pill.alpha_composite(label, ((w - label.width) // 2, (height - label.height) // 2 - 2))
     return pill
 
@@ -375,10 +376,10 @@ def make_chip(text: str) -> Image.Image:
     icon = icon_check(44)
     w = label.width + icon.width + 44
     chip = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    fill = Image.new("RGBA", (w, h), (255, 255, 255, 0))
+    fill = Image.new("RGBA", (w, h), (*C["outline"], 0))
     fill.putalpha(rounded_mask((w, h), h // 2).point(lambda a: int(a * 0.13)))
     chip.alpha_composite(fill)
-    chip.alpha_composite(rounded_outline((w, h), h // 2, 2, (255, 255, 255, 95)))
+    chip.alpha_composite(rounded_outline((w, h), h // 2, 2, (*C["outline"], 95)))
     chip.alpha_composite(icon, (w - icon.width - 18, (h - icon.height) // 2))
     chip.alpha_composite(label, (w - icon.width - 22 - label.width + 6, (h - label.height) // 2 - 2))
     return chip
@@ -420,10 +421,11 @@ def make_badge(text: str) -> Image.Image:
         content = render_text(text, "headline", 36, shadow=False)
     w = content.width + 56
     badge = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    grad = linear_gradient((w, h), C["accent"], C["accent_2"], horizontal=True).convert("RGBA")
+    stops = (C["brand"], C["brand_dark"]) if text == "stars" else (C["accent"], C["accent_2"])
+    grad = linear_gradient((w, h), *stops, horizontal=True).convert("RGBA")
     grad.putalpha(rounded_mask((w, h), h // 2))
     badge.alpha_composite(grad)
-    badge.alpha_composite(rounded_outline((w, h), h // 2, 2, (255, 255, 255, 150)))
+    badge.alpha_composite(rounded_outline((w, h), h // 2, 2, (*C["outline"], 150)))
     badge.alpha_composite(content, ((w - content.width) // 2, (h - content.height) // 2 - (0 if text == "stars" else 2)))
     out, _ = soft_shadow(badge, blur=14, offset=8, opacity=0.55)
     return out
@@ -432,15 +434,15 @@ def make_badge(text: str) -> Image.Image:
 def make_card(img: Image.Image | None, size=(CONTENT_W + 40, 600), focus_x: float = 0.5) -> tuple[Image.Image, int]:
     radius = 44
     if img is None:  # graceful fallback: branded gradient card
-        card = linear_gradient(size, C["accent_2"], C["accent"]).convert("RGBA")
+        card = linear_gradient(size, C["brand"], C["accent_2"]).convert("RGBA")
     else:
         card = cover_crop(img, size, focus_x=focus_x)
     # gentle bottom shade so the card sits on the background
-    shade = linear_gradient(size, (0, 0, 0), C["shadow"]).convert("RGBA")
-    shade.putalpha(linear_gradient(size, (0, 0, 0), (70, 70, 70)).convert("L"))
+    shade = Image.new("RGBA", size, (*C["shadow"], 0))
+    shade.putalpha(Image.linear_gradient("L").resize(size).point(lambda v: v * 90 // 255))
     card = Image.alpha_composite(card, shade)
     card.putalpha(rounded_mask(size, radius))
-    card.alpha_composite(rounded_outline(size, radius, 3, (255, 255, 255, 90)))
+    card.alpha_composite(rounded_outline(size, radius, 3, (*C["outline"], 90)))
     return soft_shadow(card, blur=30, offset=22, opacity=0.6, glow_color=C["glow_1"], glow_opacity=0.3)
 
 
@@ -449,10 +451,10 @@ def make_panel(width: int, height: int) -> Image.Image:
     radius = 40
     panel = Image.new("RGBA", (width, height), (*C["panel"], 0))
     panel.putalpha(rounded_mask((width, height), radius).point(lambda a: int(a * 0.62)))
-    top = linear_gradient((width, height), (255, 255, 255), C["panel"]).convert("RGBA")
+    top = linear_gradient((width, height), C["glow_3"], C["panel"]).convert("RGBA")
     top.putalpha(rounded_mask((width, height), radius).point(lambda a: int(a * 0.05)))
     panel.alpha_composite(top)
-    panel.alpha_composite(rounded_outline((width, height), radius, 2, (255, 255, 255, 46)))
+    panel.alpha_composite(rounded_outline((width, height), radius, 2, (*C["outline"], 46)))
     out, _ = soft_shadow(panel, blur=24, offset=14, opacity=0.4)
     return out
 
@@ -460,15 +462,15 @@ def make_panel(width: int, height: int) -> Image.Image:
 def make_logo_badge(logo: Image.Image | None, size: int) -> tuple[Image.Image, int]:
     """The white logo on a glossy rounded square."""
     box = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    grad = linear_gradient((size, size), C["accent"], C["accent_2"]).convert("RGBA")
+    grad = linear_gradient((size, size), C["accent_2"], C["brand"]).convert("RGBA")
     grad.putalpha(rounded_mask((size, size), size // 4))
     box.alpha_composite(grad)
-    gloss = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    gloss = Image.new("RGBA", (size, size), (*C["outline"], 0))
     gm = Image.new("L", (size, size), 0)
     ImageDraw.Draw(gm).ellipse((-size * 0.3, -size * 0.75, size * 1.3, size * 0.45), fill=40)
     gloss.putalpha(Image.composite(gm, Image.new("L", (size, size), 0), rounded_mask((size, size), size // 4)))
     box.alpha_composite(gloss)
-    box.alpha_composite(rounded_outline((size, size), size // 4, 4, (255, 255, 255, 140)))
+    box.alpha_composite(rounded_outline((size, size), size // 4, 4, (*C["outline"], 140)))
     if logo is not None:
         lg = logo.copy()
         lg.thumbnail((int(size * 0.66), int(size * 0.66)), Image.LANCZOS)
@@ -482,17 +484,17 @@ def make_button(text: str, width: int = 760, height: int = 156) -> tuple[Image.I
     grad = linear_gradient((width, height), C["accent_2"], C["accent"], horizontal=True).convert("RGBA")
     grad.putalpha(rounded_mask((width, height), height // 2))
     btn.alpha_composite(grad)
-    hl = Image.new("RGBA", (width, height), (255, 255, 255, 0))
+    hl = Image.new("RGBA", (width, height), (*C["outline"], 0))
     hl_mask = Image.new("L", (width, height), 0)
     ImageDraw.Draw(hl_mask).rounded_rectangle((10, 8, width - 11, height // 2), radius=height // 3, fill=46)
     hl.putalpha(hl_mask)
     btn.alpha_composite(hl)
-    btn.alpha_composite(rounded_outline((width, height), height // 2, 3, (255, 255, 255, 170)))
+    btn.alpha_composite(rounded_outline((width, height), height // 2, 3, (*C["outline"], 170)))
 
     label = render_text(text, "headline", 62, shadow=True, max_width=width - 200)
     arrow_d = 92
     circle = Image.new("RGBA", (arrow_d, arrow_d), (0, 0, 0, 0))
-    ImageDraw.Draw(circle).ellipse((0, 0, arrow_d - 1, arrow_d - 1), fill=(255, 255, 255, 60))
+    ImageDraw.Draw(circle).ellipse((0, 0, arrow_d - 1, arrow_d - 1), fill=(*C["outline"], 60))
     circle = circle.resize((arrow_d, arrow_d), Image.LANCZOS)
     circle.alpha_composite(icon_arrow_left(56), ((arrow_d - 56) // 2, (arrow_d - 56) // 2))
 

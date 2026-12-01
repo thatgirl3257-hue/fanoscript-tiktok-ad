@@ -214,8 +214,8 @@ def make_sweep() -> Image.Image:
     for i in range(w):
         v = math.sin(math.pi * i / (w - 1)) ** 2
         d.line((i, 0, i, h), fill=int(120 * v))
-    light = Image.new("RGBA", (w, h), (*config.COLORS["glow_1"], 0))
-    core = Image.new("RGBA", (w, h), (255, 255, 255, 0))
+    light = Image.new("RGBA", (w, h), (*config.COLORS["glow_2"], 0))
+    core = Image.new("RGBA", (w, h), (*config.COLORS["glow_3"], 0))
     light.putalpha(mask)
     core.putalpha(mask.point(lambda a: int(a * 0.35)))
     light.alpha_composite(core)
@@ -223,7 +223,7 @@ def make_sweep() -> Image.Image:
 
 
 def make_progress_track(width: int = 860, height: int = 10):
-    track = Image.new("RGBA", (width, height), (255, 255, 255, 0))
+    track = Image.new("RGBA", (width, height), (*config.COLORS["glow_3"], 0))
     track.putalpha(rounded_mask((width, height), height // 2).point(lambda a: int(a * 0.22)))
     fill = linear_gradient((width, height), config.COLORS["accent"], config.COLORS["accent_2"],
                            horizontal=True).convert("RGBA")
@@ -257,7 +257,7 @@ class AdRenderer:
         for x, y0, r, speed, phase in self.particles:   # slow floating sparkles
             y = (y0 - speed * t) % H
             a = int(34 + 26 * math.sin(phase + t * 1.7))
-            d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, max(a, 0)))
+            d.ellipse((x - r, y - r, x + r, y + r), fill=(*config.COLORS["sparkle"], max(a, 0)))
         return frame
 
     def _chrome(self, frame: Image.Image, t: float) -> None:

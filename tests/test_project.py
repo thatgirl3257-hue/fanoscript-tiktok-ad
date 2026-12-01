@@ -4,6 +4,7 @@ Run:  python -m unittest discover -s tests -v      (or: python -m pytest)
 They use the cached images in assets/images if present, otherwise a
 built-in fallback (no network needed).
 """
+import colorsys
 import sys
 import unittest
 from dataclasses import replace
@@ -48,6 +49,38 @@ class FontTests(unittest.TestCase):
                 shaped = designer._reshaper.reshape(text)
                 missing = {c for c in shaped if not c.isspace() and ord(c) not in cmap}
                 self.assertFalse(missing, f"{Path(path).name} lacks {missing!r} (from {text!r})")
+
+
+class BrandColorTests(unittest.TestCase):
+    ALLOWED = {config.hex_rgb(h) for h in config.PALETTE.values()}
+
+    def test_palette_is_the_brand_identity(self):
+        expected = {"#5520A8", "#502985", "#943999", "#D8ADE3", "#F23CD2", "#FFFFFF",
+                    "#240F5F", "#3B158A", "#6E2CF2", "#9D6BFF", "#7C3AED", "#A78BFA"}
+        self.assertEqual({h.upper() for h in config.PALETTE.values()}, expected)
+
+    def test_every_role_uses_a_palette_color(self):
+        for role, rgb in config.COLORS.items():
+            self.assertIn(tuple(rgb), self.ALLOWED, f"COLORS[{role!r}] = {rgb} is not a brand color")
+
+    def test_no_black_blue_or_cyan(self):
+        for rgb in self.ALLOWED:
+            r, g, b = rgb
+            self.assertGreater(max(rgb), 0x5F - 1, f"{rgb} is too close to black")
+            h, sat, _ = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if sat > 0.15:  # ignore white / greys
+                self.assertFalse(170 <= h * 360 <= 250, f"{rgb} reads as blue/cyan (hue {h * 360:.0f}°)")
+        self.assertNotIn(config.hex_rgb("#0F0520"), self.ALLOWED)
+
+    def test_no_hardcoded_colors_in_source(self):
+        """Drawing code must take colors from config.COLORS, not RGB literals."""
+        import re
+        literal = re.compile(r"\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,|\))")
+        for name in ("designer.py", "video_builder.py"):
+            src = (ROOT / "src" / name).read_text(encoding="utf-8")
+            for m in literal.finditer(src):
+                rgb = tuple(int(v) for v in m.groups())
+                self.assertEqual(rgb, (0, 0, 0), f"{name}: hardcoded color {rgb}")
 
 
 class ShapingTests(unittest.TestCase):
