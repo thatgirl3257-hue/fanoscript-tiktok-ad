@@ -1,0 +1,49 @@
+"""Build the Fano Store TikTok ad end to end.
+
+    python main.py                 # scrape (cached) -> design -> render
+    python main.py --refresh       # re-download images from fanoscript.com
+    python main.py --previews-only # only write output/previews/*.png
+    python main.py --preview 5     # render only the first 5 seconds
+"""
+import argparse
+import logging
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import config  # noqa: E402
+from src import designer, scraper, video_builder  # noqa: E402
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Generate the 1080x1920 TikTok ad for fanoscript.com")
+    parser.add_argument("--refresh", action="store_true", help="re-download images even if cached")
+    parser.add_argument("--previews-only", action="store_true", help="only render still previews")
+    parser.add_argument("--preview", type=float, metavar="SECONDS", help="render only the first N seconds")
+    parser.add_argument("--audio", type=Path, default=config.AUDIO_PATH, help="audio file (default: content.mp3)")
+    parser.add_argument("--output", type=Path, default=config.OUTPUT_VIDEO, help="output mp4 path")
+    args = parser.parse_args()
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(message)s")
+    log = logging.getLogger("main")
+
+    images = scraper.scrape(force=args.refresh)
+    log.info("Images: %s", ", ".join(f"{im.file}[{im.kind}]" for im in images))
+
+    background, chrome, scenes = designer.design_all(images)
+    for p in designer.save_previews(background, chrome, scenes):
+        log.info("Preview: %s", p.relative_to(ROOT))
+    if args.previews_only:
+        return 0
+
+    out = video_builder.build_video(background, chrome, scenes, audio_path=args.audio,
+                                    output_path=args.output, preview_seconds=args.preview)
+    log.info("Done: %s", out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

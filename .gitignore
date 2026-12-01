@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# Generated output
+output/*
+!output/.gitkeep
+
+# Scraped images cache (re-downloaded from fanoscript.com)
+assets/images/*
+!assets/images/.gitkeep
+
+# Audio voice-over (add your own content.mp3 locally)
+*.mp3
+*.wav
+*.m4a
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
