@@ -42,7 +42,7 @@ VIDEO_CODEC = "libx264"
 AUDIO_CODEC = "aac"
 VIDEO_BITRATE = "8000k"
 # Scale every scene time so the ad ends exactly when content.mp3 ends.
-FIT_TIMINGS_TO_AUDIO = True
+FIT_TIMINGS_TO_AUDIO = False  # timings below are measured from content.mp3
 TRANSITION = 0.45  # seconds of fade/slide in & out per element
 
 # --------------------------------------------------------------------------
@@ -93,15 +93,15 @@ SCENES = [
     {
         "kind": "hero",
         "start": 0.0,
-        "end": 3.5,
+        "end": 2.95,
         "image": {"kind": "logo", "index": 0},
         "title": "Fano Store",
         "subtitle": "خدمات رقمية موثوقة لديسكورد والترفيه",
     },
     {
         "kind": "feature",
-        "start": 3.5,
-        "end": 7.5,
+        "start": 2.95,
+        "end": 7.95,
         "image": {"kind": "banner", "index": 1},
         "focus_x": 0.5,
         "title": "اشتراكات ديسكورد نيترو",
@@ -110,8 +110,8 @@ SCENES = [
     },
     {
         "kind": "feature",
-        "start": 7.5,
-        "end": 11.0,
+        "start": 7.95,
+        "end": 12.65,
         "image": {"kind": "banner", "index": 1},
         "focus_x": 0.88,
         "title": "بوستات السيرفر",
@@ -120,8 +120,8 @@ SCENES = [
     },
     {
         "kind": "feature",
-        "start": 11.0,
-        "end": 14.5,
+        "start": 12.65,
+        "end": 15.85,
         "image": {"kind": "banner", "index": 2},
         "focus_x": 0.5,
         "title": "خدمات ألعاب ستيم",
@@ -130,8 +130,8 @@ SCENES = [
     },
     {
         "kind": "feature",
-        "start": 14.5,
-        "end": 18.0,
+        "start": 15.85,
+        "end": 23.7,
         "image": {"kind": "banner", "index": 0},
         "focus_x": 0.82,
         "title": "ثقة عملائنا أولاً",
@@ -140,8 +140,8 @@ SCENES = [
     },
     {
         "kind": "cta",
-        "start": 18.0,
-        "end": 22.0,
+        "start": 23.7,
+        "end": 26.04,
         "image": {"kind": "logo", "index": 0},
         "title": "خدماتك الرقمية بضغطة زر",
         "subtitle": "تفعيل فوري • دعم متواصل",

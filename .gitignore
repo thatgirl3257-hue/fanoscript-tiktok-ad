@@ -17,6 +17,7 @@ assets/images/*
 
 # Audio voice-over (add your own content.mp3 locally)
 *.mp3
+!content.mp3
 *.wav
 *.m4a
 
