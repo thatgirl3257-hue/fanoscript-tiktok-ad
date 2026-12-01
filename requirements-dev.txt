@@ -1,0 +1,3 @@
+-r requirements.txt
+# only needed to rebuild assets/fonts with tools/build_fonts.py
+uharfbuzz>=0.39

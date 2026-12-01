@@ -41,9 +41,24 @@ FPS = 30
 VIDEO_CODEC = "libx264"
 AUDIO_CODEC = "aac"
 VIDEO_BITRATE = "8000k"
-# Scale every scene time so the ad ends exactly when content.mp3 ends.
-FIT_TIMINGS_TO_AUDIO = False  # timings below are measured from content.mp3
-TRANSITION = 0.45  # seconds of fade/slide in & out per element
+# True  -> scale every scene time so the last scene ends with content.mp3.
+# False -> keep the times below as-is (they are measured from content.mp3);
+#          the last scene is stretched/trimmed so the video ends exactly
+#          when the audio ends.
+FIT_TIMINGS_TO_AUDIO = False
+
+# Motion (seconds)
+ENTER_DURATION = 0.55     # each element's entrance
+EXIT_DURATION = 0.32      # scene exit, finishes exactly on the scene boundary
+STAGGER = 0.12            # extra delay between elements of the same scene
+SWEEP_DURATION = 0.55     # light sweep that marks each scene change
+KEN_BURNS = 0.045         # how much image cards slowly zoom during a scene
+
+# TikTok safe zone: keep text & buttons away from the app's own UI
+# (top bar, right-hand action icons, caption area at the bottom).
+SAFE_TOP = 130
+SAFE_BOTTOM = 1620
+SAFE_SIDE = 90
 
 # --------------------------------------------------------------------------
 # Brand look (taken from the purple/magenta palette of fanoscript.com)
@@ -56,19 +71,23 @@ COLORS = {
     "accent": (224, 64, 251),
     "accent_2": (124, 77, 255),
     "text": (255, 255, 255),
-    "text_muted": (214, 200, 255),
-    "card_border": (255, 255, 255),
-    "chip_bg": (255, 255, 255),
+    "text_muted": (238, 232, 255),     # subtitles: near-white for contrast
+    "panel": (16, 7, 40),              # dark glass panel behind text
+    "shadow": (6, 0, 18),
+    "check": (255, 255, 255),
 }
 
-# Bundled fonts (OFL, support Arabic + Latin). Falls back to system fonts.
+# Readex Pro (OFL) – Arabic + Latin + digits. Static weights bundled in
+# assets/fonts (generated from the official Google Fonts variable font).
 FONTS = {
-    "headline": FONTS_DIR / "Vazirmatn-Black.ttf",
-    "bold": FONTS_DIR / "Vazirmatn-Bold.ttf",
-    "body": FONTS_DIR / "Vazirmatn-Medium.ttf",
+    "headline": FONTS_DIR / "ReadexPro-Bold.ttf",
+    "title": FONTS_DIR / "ReadexPro-SemiBold.ttf",
+    "bold": FONTS_DIR / "ReadexPro-SemiBold.ttf",
+    "body": FONTS_DIR / "ReadexPro-Medium.ttf",
+    "light": FONTS_DIR / "ReadexPro-Regular.ttf",
 }
 FALLBACK_FONTS = [
-    "/usr/share/fonts/truetype/vazirmatn/Vazirmatn-Bold.ttf",
+    "/usr/share/fonts/truetype/readexpro/ReadexPro-Bold.ttf",
     "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "C:/Windows/Fonts/tahomabd.ttf",
@@ -87,6 +106,9 @@ WEBSITE_LABEL = "fanoscript.com"
 #          scraped image of that kind (see assets/images/manifest.json)
 # focus_x: 0..1, horizontal point of the wide banner kept when it is
 #          cropped into the card (0 = left, 0.5 = center, 1 = right)
+# badge:   short highlight label pinned to the image card's corner
+#          ("stars" draws a five-star rating badge)
+# chips:   short selling points shown with a check icon
 # start/end: seconds, synced with content.mp3
 # --------------------------------------------------------------------------
 SCENES = [
@@ -97,6 +119,7 @@ SCENES = [
         "image": {"kind": "logo", "index": 0},
         "title": "Fano Store",
         "subtitle": "خدمات رقمية موثوقة لديسكورد والترفيه",
+        "chips": ["تفعيل فوري", "ضمان كامل", "دعم 24/7"],
     },
     {
         "kind": "feature",
@@ -104,6 +127,7 @@ SCENES = [
         "end": 7.95,
         "image": {"kind": "banner", "index": 1},
         "focus_x": 0.5,
+        "badge": "الأكثر طلباً",
         "title": "اشتراكات ديسكورد نيترو",
         "subtitle": "تفعيل فوري وضمان كامل المدة",
         "chips": ["تفعيل فوري", "ضمان كامل"],
@@ -114,9 +138,10 @@ SCENES = [
         "end": 12.65,
         "image": {"kind": "banner", "index": 1},
         "focus_x": 0.88,
+        "badge": "Server Boosts",
         "title": "بوستات السيرفر",
         "subtitle": "ارفع مستوى سيرفرك ببوستات مضمونة",
-        "chips": ["Server Boosts", "تسليم سريع"],
+        "chips": ["تسليم سريع", "ضمان كامل"],
     },
     {
         "kind": "feature",
@@ -124,16 +149,18 @@ SCENES = [
         "end": 15.85,
         "image": {"kind": "banner", "index": 2},
         "focus_x": 0.5,
+        "badge": "Steam",
         "title": "خدمات ألعاب ستيم",
         "subtitle": "ألعاب أوف لاين بأسعار مميزة",
-        "chips": ["Steam", "أوف لاين"],
+        "chips": ["أوف لاين", "أسعار مميزة"],
     },
     {
         "kind": "feature",
         "start": 15.85,
         "end": 23.7,
         "image": {"kind": "banner", "index": 0},
-        "focus_x": 0.82,
+        "focus_x": 0.97,
+        "badge": "stars",  # draws five vector stars
         "title": "ثقة عملائنا أولاً",
         "subtitle": "سريعين وأسلوب محترم جدًا",
         "chips": ["دعم 24/7", "موثق في منصة الأعمال"],
