@@ -75,12 +75,27 @@ class BrandColorTests(unittest.TestCase):
     def test_no_hardcoded_colors_in_source(self):
         """Drawing code must take colors from config.COLORS, not RGB literals."""
         import re
-        literal = re.compile(r"\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,|\))")
-        for name in ("designer.py", "video_builder.py"):
+        patterns = [
+            re.compile(r"(?:fill|outline|color|stroke_fill)\s*=\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+"),
+            re.compile(r"linear_gradient\([^\n]*?,\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+"),
+            re.compile(r"Image\.new\(\s*\"RGBA?\"\s*,[^\n]*?\(\s*(?!0\s*,\s*0\s*,\s*0)\d+\s*,\s*\d+\s*,\s*\d+"),
+        ]
+        for name in ("designer.py", "video_builder.py", "banners.py"):
             src = (ROOT / "src" / name).read_text(encoding="utf-8")
-            for m in literal.finditer(src):
-                rgb = tuple(int(v) for v in m.groups())
-                self.assertEqual(rgb, (0, 0, 0), f"{name}: hardcoded color {rgb}")
+            for pat in patterns:
+                hit = pat.search(src)
+                self.assertIsNone(hit, f"{name}: hardcoded color in {hit.group(0) if hit else ''!r}")
+
+
+class BannerTests(unittest.TestCase):
+    def test_banners_render_at_original_sizes(self):
+        from src import banners
+        images = scraper.load_manifest()
+        logo = designer.load_image(designer.pick_image(images, "logo", 0)) if images else None
+        for name, fn in banners.BANNERS.items():
+            img = fn(logo)
+            self.assertEqual(img.size, banners.EXPECTED_SIZES[name], name)
+            self.assertGreater(img.convert("L").getextrema()[1], 200, f"{name} looks empty")
 
 
 class ShapingTests(unittest.TestCase):
