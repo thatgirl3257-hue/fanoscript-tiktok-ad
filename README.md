@@ -30,7 +30,7 @@ fanoscript-tiktok-ad/
 ├── tools/
 │   └── build_fonts.py   # يبني خطوط Readex Pro المرفقة من الخط الرسمي
 ├── assets/
-│   ├── fonts/           # Readex Pro (Regular/Medium/SemiBold/Bold) + OFL.txt
+│   ├── fonts/           # Readex Pro (ExtraLight → Bold) + OFL.txt
 │   └── images/          # الصور المسحوبة (تُنشأ تلقائياً)
 └── output/
     ├── previews/        # صورة ثابتة لكل مشهد للمراجعة السريعة
@@ -77,7 +77,9 @@ python main.py
 
 ## بنرات المتجر والسيرفر
 
-السكربت `src/banners.py` يعيد رسم بنرات المتجر بهوية Fano Store (ألوان `PALETTE` وخط Readex Pro وشعار المتجر الحقيقي) بـ Pillow فقط، وبنفس مقاسات التصاميم الأصلية:
+السكربت `src/banners.py` يعيد رسم بنرات المتجر بهوية Fano Store (ألوان `PALETTE` وخط Readex Pro — العناوين بوزن ExtraLight رفيع أحادي السماكة مع كشيدة، والنصوص بوزن مقروء — وشعار المتجر الحقيقي) بـ Pillow فقط، وبنفس مقاسات التصاميم الأصلية:
+
+أسلوب الإخراج: وفيّ لتفاصيل التصاميم الأصلية، بدون نصوص مخترعة، وبدون توهّجات أو نجوم أو جواهر عائمة؛ إضاءة جانبية هادئة وحبيبات ورق ناعمة.
 
 ```bash
 python -m src.banners

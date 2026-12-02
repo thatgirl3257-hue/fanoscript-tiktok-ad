@@ -9,7 +9,7 @@ OpenType shaping instead – so Pillow would draw empty boxes.
 
 This script:
 1. takes the official Readex Pro variable font (Google Fonts, OFL),
-2. creates static instances (Regular / Medium / SemiBold / Bold),
+2. creates static instances (ExtraLight / Light / Regular / Medium / SemiBold / Bold),
 3. maps every Arabic presentation form to the glyph HarfBuzz itself picks
    for that letter in that position (isolated / initial / medial / final,
    plus the lam-alef ligatures).
@@ -36,7 +36,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "assets" / "fonts"
-WEIGHTS = {"Regular": 400, "Medium": 500, "SemiBold": 600, "Bold": 700}
+WEIGHTS = {"ExtraLight": 200, "Light": 300, "Regular": 400, "Medium": 500, "SemiBold": 600, "Bold": 700}
 TATWEEL = "\u0640"
 
 FORM_CONTEXT = {

@@ -120,6 +120,9 @@ FONTS = {
     "bold": FONTS_DIR / "ReadexPro-SemiBold.ttf",
     "body": FONTS_DIR / "ReadexPro-Medium.ttf",
     "light": FONTS_DIR / "ReadexPro-Regular.ttf",
+    # thin, monoline display lettering for big titles (banners)
+    "display": FONTS_DIR / "ReadexPro-ExtraLight.ttf",
+    "display_light": FONTS_DIR / "ReadexPro-Light.ttf",
 }
 FALLBACK_FONTS = [
     "/usr/share/fonts/truetype/readexpro/ReadexPro-Bold.ttf",

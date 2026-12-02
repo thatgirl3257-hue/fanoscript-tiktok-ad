@@ -11,8 +11,10 @@ Art direction (human, editorial – faithful to the originals):
   (concentric rings, stretched kashida titles, lockup lines, the payment
   half-wheel, the ticket phone, the notched rules, the crystals…);
 * no invented copy: only text that is in the originals (typos fixed);
-* royal-purple depth (#240F5F → #3B158A, #5520A8 glow) with a fine paper
-  grain instead of scattered sparkles; no black;
+* royal-purple depth (#240F5F → #3B158A) lit from one side by #5520A8,
+  with a fine paper grain – no glows, sparkles or floating gems; no black;
+* display titles in thin monoline Readex Pro ExtraLight with natural
+  kashida; body copy stays at a readable Medium/Regular weight;
 * hierarchy from type size and negative space, one accent per banner;
 * gem pink (#F23CD2) only for buttons / active progress.
 """
@@ -34,7 +36,7 @@ if str(ROOT) not in sys.path:
 import config  # noqa: E402
 from src import scraper  # noqa: E402
 from src.designer import (  # noqa: E402
-    _place, get_font, icon_star, linear_gradient, load_image, pick_image, radial_glow,
+    _place, get_font, icon_star, linear_gradient, load_image, pick_image,
     rounded_mask, rounded_outline, shape, soft_shadow, wrap_text,
 )
 
@@ -82,22 +84,25 @@ def text_img(text: str, role: str, size: int, color=C["text"], max_width: int | 
 
 
 def gradient_text(text: str, role: str, size: int, top=C["text"], bottom=C["text_muted"],
-                  glow=None) -> Image.Image:
-    """Single-line headline filled with a vertical brand gradient."""
+                  shadow: bool = True) -> Image.Image:
+    """Single-line headline filled with a vertical brand gradient.
+
+    No glow: only a crisp, slightly offset deep-purple shadow (like a print
+    misregistration) so thin monoline strokes stay sharp.
+    """
     raw = text_img(text, role, size, shadow=False).getchannel("A")
-    m = size // 3  # margin so glow/shadow blur never gets clipped into a box
+    m = size // 3  # keeps placement identical to earlier layouts
     mask = Image.new("L", (raw.width + 2 * m, raw.height + 2 * m), 0)
     mask.paste(raw, (m, m))
     fill = linear_gradient(mask.size, top, bottom).convert("RGBA")
     fill.putalpha(mask)
-    if glow:
-        g = Image.new("RGBA", mask.size, (*glow, 0))
-        g.putalpha(mask.filter(ImageFilter.GaussianBlur(size // 6)).point(lambda a: int(a * 0.8)))
-        fill = Image.alpha_composite(g, fill)
+    if not shadow:
+        return fill
     sh = Image.new("RGBA", mask.size, (*C["shadow"], 0))
-    sh.putalpha(mask.filter(ImageFilter.GaussianBlur(size // 16)).point(lambda a: int(a * 0.7)))
+    sh.putalpha(mask.filter(ImageFilter.GaussianBlur(1)).point(lambda a: int(a * 0.85)))
     base = Image.new("RGBA", mask.size, (0, 0, 0, 0))
-    base.alpha_composite(sh, (0, size // 28))
+    off = max(2, size // 45)
+    base.alpha_composite(sh, (off, off))
     return Image.alpha_composite(base, fill)
 
 
@@ -168,8 +173,11 @@ def background(size, focus=(0.5, 0.5), rings: int = 6, slab: bool = False) -> Im
     side.putalpha(80)
     bg.alpha_composite(side)
     fx, fy = int(w * focus[0]), int(h * focus[1])
-    d0 = int(max(w, h) * 0.85)
-    _place(bg, radial_glow(d0, C["bg_glow"], 0.75), fx - d0 // 2, fy - d0 // 2)
+    # directional light from the focal side (a lit surface, not a glowing halo)
+    light = Image.new("RGBA", (w, h), (*C["bg_glow"], 0))
+    ramp = Image.linear_gradient("L").rotate(90 if focus[0] < 0.5 else -90).resize((w, h))
+    light.putalpha(ramp.point(lambda v: v * 150 // 255))
+    bg.alpha_composite(light)
 
     if rings:
         ring_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -495,7 +503,7 @@ def about_banner(logo) -> Image.Image:
     # text panel on the left
     px, py, pw, phh = 40, 96, 1160, 420
     img.alpha_composite(glass_panel(pw, phh, 40), (px, py))
-    title = gradient_text(kashida("من نحن", 4), "headline", 118)
+    title = gradient_text(kashida("من نحن", 4), "display", 128)
     img.alpha_composite(title, (px + pw - title.width - 20, py - 54))
     p1 = text_img("فانو ستور هو متجر متخصص في توفير جميع المنتجات الرقمية الخاصة بمنصة Discord، "
                   "حيث نقدم النيترو، البوستات، الأدوات، البوتات، والعديد من الخدمات الرقمية الأخرى "
@@ -530,7 +538,7 @@ def about_banner(logo) -> Image.Image:
     tc = glass_panel(cw, ch, 30, 0.35, 90)
     y = -14
     for part in ("سيا", "سا", "تُنا"):          # سياساتنا split by syllable, stretched
-        word = gradient_text(kashida(part, 5), "headline", 84)
+        word = gradient_text(kashida(part, 5), "display", 92)
         tc.alpha_composite(word, (cw - word.width + 10, y))
         y += 92
     img.alpha_composite(tc, (40, cy))
@@ -577,7 +585,7 @@ def section_header(logo, number: str, title: str) -> Image.Image:
     img = background((W_, H_), focus=(0.5, 0.5), rings=6, slab=True)
     num = outline_numeral(number, 500, stroke=5)
     _place(img, num, 0, H_ - num.height + 150)        # cropped by the bottom edge, like the original
-    t = gradient_text(title, "headline", 150)
+    t = gradient_text(title, "display", 172)
     img.alpha_composite(t, (W_ - t.width - 40, (H_ - t.height) // 2 + 4))
     lk = lockup(logo, 32)
     img.alpha_composite(fade_line(250, 3, C["text"], "left"), (0, 34 + lk.height // 2 - 1))
@@ -648,7 +656,7 @@ def payments_banner(logo) -> Image.Image:
     wheel = payment_wheel(logo, 780)
     ws, pad = soft_shadow(wheel, blur=22, offset=14, opacity=0.55)
     _place(img, ws, 1440 - wheel.width // 2 - pad, 340 - wheel.height // 2 - pad)
-    t = gradient_text("طرق الدفع", "headline", 190)
+    t = gradient_text("طرق الدفع", "display", 210)
     img.alpha_composite(t, (60, (H_ - t.height) // 2 + 10))
     return img
 
@@ -699,13 +707,13 @@ def terms_banner(logo) -> Image.Image:
         d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(*C["glow_2"], a), width=wdt)
     _ring_text(img, "PLEASE READ ALL THE TERMS • FANO STORE • ", cx, cy, 302, 24)
     med = logo_tile(logo, 380, 0.5)
-    ms, pad = soft_shadow(med, blur=34, offset=18, opacity=0.6, glow_color=C["glow_1"], glow_opacity=0.5)
+    ms, pad = soft_shadow(med, blur=34, offset=18, opacity=0.6)
     _place(img, ms, cx - 190 - pad, cy - 190 - pad)
     for x, s, flip in ((-60, 380, False), (W_ - 300, 330, True)):
         _place(img, crystal_cluster(s, flip), x, H_ - s + 30)
     # title block with notched rules, as in the original
     rx = W_ - 90
-    t = gradient_text("الشروط والأحكام", "headline", 100)
+    t = gradient_text("الشروط والأحكام", "display", 116)
     ty = 250
     img.alpha_composite(t, (rx - t.width + 26, ty))
     lw = t.width + 20
@@ -763,7 +771,7 @@ def ticket_banner(logo) -> Image.Image:
     d.polygon([(0, H_ - 24), (850, H_ - 24), (862, H_), (0, H_)], fill=(*C["text"], 255))
     # title + sentence (left, right-aligned to the band)
     rx = 1010
-    t = gradient_text("التذكرة", "headline", 290, top=C["glow_3"], bottom=C["glow_2"])
+    t = gradient_text("التذكرة", "display", 320, top=C["glow_3"], bottom=C["glow_2"])
     img.alpha_composite(t, (rx - t.width + 40, 40))
     s = text_img("عند فتحك للتذكرة فهذا يعني أنك توافق على جميع الشروط والسياسات الخاصة بخادم "
                  "Fano Store", "body", 36, color=C["text"], max_width=880)
