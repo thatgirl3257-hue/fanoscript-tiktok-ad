@@ -37,6 +37,19 @@ class FontTests(unittest.TestCase):
             self.assertIn("ReadexPro", Path(path).name)
             self.assertEqual(designer.font_path(role), str(path))
 
+    def test_banner_fonts_cover_shaped_text(self):
+        """IBM Plex Sans Arabic (banners) must contain every reshaped glyph."""
+        from src import banners
+        for role, path in config.BANNER_FONTS.items():
+            self.assertTrue(Path(path).exists(), f"missing banner font {role}: {path}")
+            self.assertIn("IBMPlexSansArabic", Path(path).name)
+            self.assertEqual(banners.get_font(role, 20).path, str(path))
+            cmap = TTFont(str(path)).getBestCmap()
+            text = "من نحن سياساتنا طرق الدفع الشروط والأحكام التذكرة لا تُنا 0123 Fano Store"
+            shaped = designer._reshaper.reshape(text)
+            missing = {c for c in shaped if not c.isspace() and ord(c) not in cmap}
+            self.assertFalse(missing, f"{Path(path).name} lacks {missing!r}")
+
     def test_every_shaped_glyph_exists_in_font(self):
         """All presentation forms, Latin letters and digits used must be in the font."""
         alphabet = "ءآأؤإئابةتثجحخدذرزسشصضطظعغفقكلمنهوىي"

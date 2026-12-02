@@ -8,13 +8,15 @@ from fanoscript.com.
 
 Art direction (human, editorial – faithful to the originals):
 * every banner keeps the content and composition cues of its original
-  (concentric rings, stretched kashida titles, lockup lines, the payment
+  (concentric rings, lockup lines, card dashes, the payment
   half-wheel, the ticket phone, the notched rules, the crystals…);
 * no invented copy: only text that is in the originals (typos fixed);
 * royal-purple depth (#240F5F → #3B158A) lit from one side by #5520A8,
   with a fine paper grain – no glows, sparkles or floating gems; no black;
-* display titles in thin monoline Readex Pro ExtraLight with natural
-  kashida; body copy stays at a readable Medium/Regular weight;
+* typography in IBM Plex Sans Arabic, matched to the reference lettering:
+  thin monoline Light titles, readable Regular/Medium body copy;
+* the reference's "selected text" box (soft fill, side rules, handle dots)
+  marks the one key word of each title;
 * hierarchy from type size and negative space, one accent per banner;
 * gem pink (#F23CD2) only for buttons / active progress.
 """
@@ -27,7 +29,9 @@ import re
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from functools import lru_cache
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -36,7 +40,7 @@ if str(ROOT) not in sys.path:
 import config  # noqa: E402
 from src import scraper  # noqa: E402
 from src.designer import (  # noqa: E402
-    _place, get_font, icon_star, linear_gradient, load_image, pick_image,
+    _place, icon_star, linear_gradient, load_image, pick_image,
     rounded_mask, rounded_outline, shape, soft_shadow, wrap_text,
 )
 
@@ -50,6 +54,66 @@ ARABIC = re.compile(r"[؀-ۿ]")
 # --------------------------------------------------------------------------
 # Text
 # --------------------------------------------------------------------------
+@lru_cache(maxsize=None)
+def get_font(role: str, size: int) -> ImageFont.FreeTypeFont:
+    """Banner typography (config.BANNER_FONTS – IBM Plex Sans Arabic)."""
+    path = config.BANNER_FONTS.get(role, config.BANNER_FONTS["body"])
+    return ImageFont.truetype(str(path), size, layout_engine=ImageFont.Layout.BASIC)
+
+
+def selection_box(word: Image.Image, size: int, fill=C["glow_3"], ink=C["accent"]) -> Image.Image:
+    """The reference's 'selected text' highlight: soft box, thin side rules,
+    a handle dot on the top-left and the bottom-right."""
+    bb = word.getchannel("A").point(lambda a: 255 if a > 60 else 0).getbbox() or (0, 0, *word.size)
+    glyphs = word.crop(bb)
+    px, py = int(size * 0.16), int(size * 0.06)
+    bw, bh = glyphs.width + 2 * px, glyphs.height + 2 * py
+    rule = max(2, size // 55)
+    dot = max(6, size // 13)
+    ext = int(size * 0.08)                     # rules run a little past the box
+    W_, H_ = bw + 2 * dot, bh + 2 * (ext + dot)
+    out = Image.new("RGBA", (W_, H_), (0, 0, 0, 0))
+    x0, y0 = dot, ext + dot
+    box = Image.new("RGBA", (bw, bh), (*fill, 48))
+    out.alpha_composite(box, (x0, y0))
+    out.alpha_composite(glyphs, (x0 + px, y0 + py))
+    d = ImageDraw.Draw(out)
+    d.rectangle((x0 - rule // 2, y0 - ext, x0 + rule - rule // 2, y0 + bh), fill=(*ink, 255))
+    d.rectangle((x0 + bw - rule // 2, y0, x0 + bw + rule - rule // 2, y0 + bh + ext), fill=(*ink, 255))
+    s = 4
+    big = Image.new("RGBA", (W_ * s, H_ * s), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(big)
+    for cx, cy in ((x0, y0 - ext), (x0 + bw, y0 + bh + ext)):
+        bd.ellipse(((cx - dot) * s, (cy - dot) * s, (cx + dot) * s, (cy + dot) * s), fill=(*ink, 255))
+    out.alpha_composite(big.resize((W_, H_), Image.LANCZOS))
+    return out
+
+
+def title(parts, size: int, color=C["text"], role: str = "display") -> Image.Image:
+    """Display title in thin Plex; ``parts`` = [(text, highlighted), …] in reading order.
+
+    Highlighted words get the selection box; words are laid out right-to-left.
+    """
+    pieces = []
+    for text, hl in parts:
+        im = text_img(text, role, size, color=color, shadow=False)
+        if hl:
+            im = selection_box(im, size)
+        else:
+            bb = im.getchannel("A").getbbox()
+            im = im.crop((bb[0], 0, bb[2], im.height)) if bb else im
+        pieces.append(im)
+    gap = int(size * 0.24)
+    w = sum(p.width for p in pieces) + gap * (len(pieces) - 1)
+    h = max(p.height for p in pieces)
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    x = w
+    for p in pieces:
+        x -= p.width
+        out.alpha_composite(p, (x, (h - p.height) // 2))
+        x -= gap
+    return out
+
 def _display(text: str) -> str:
     """Shape Arabic (RTL); leave pure Latin strings untouched."""
     return shape(text) if ARABIC.search(text) else text
@@ -83,29 +147,6 @@ def text_img(text: str, role: str, size: int, color=C["text"], max_width: int | 
     return img
 
 
-def gradient_text(text: str, role: str, size: int, top=C["text"], bottom=C["text_muted"],
-                  shadow: bool = True) -> Image.Image:
-    """Single-line headline filled with a vertical brand gradient.
-
-    No glow: only a crisp, slightly offset deep-purple shadow (like a print
-    misregistration) so thin monoline strokes stay sharp.
-    """
-    raw = text_img(text, role, size, shadow=False).getchannel("A")
-    m = size // 3  # keeps placement identical to earlier layouts
-    mask = Image.new("L", (raw.width + 2 * m, raw.height + 2 * m), 0)
-    mask.paste(raw, (m, m))
-    fill = linear_gradient(mask.size, top, bottom).convert("RGBA")
-    fill.putalpha(mask)
-    if not shadow:
-        return fill
-    sh = Image.new("RGBA", mask.size, (*C["shadow"], 0))
-    sh.putalpha(mask.filter(ImageFilter.GaussianBlur(1)).point(lambda a: int(a * 0.85)))
-    base = Image.new("RGBA", mask.size, (0, 0, 0, 0))
-    off = max(2, size // 45)
-    base.alpha_composite(sh, (off, off))
-    return Image.alpha_composite(base, fill)
-
-
 def alpha_ramp(size, top: int, bottom: int) -> Image.Image:
     """Vertical opacity mask (L mode) from ``top`` to ``bottom`` (0-255)."""
     ramp = Image.linear_gradient("L").resize(size)
@@ -133,22 +174,6 @@ def outline_numeral(text: str, size: int, stroke: int = 5) -> Image.Image:
     out.alpha_composite(line)
     return out
 
-
-
-# Letters that connect to the following letter (dual-joining); a tatweel
-# (kashida) can be inserted after them.
-_DUAL_JOINING = set("بتثجحخسشصضطظعغفقكلمنهيئـ")
-
-
-def kashida(text: str, n: int = 3) -> str:
-    """Stretch Arabic words with tatweel between joining letters (مــن نــحــن)."""
-    out = []
-    for i, ch in enumerate(text):
-        out.append(ch)
-        nxt = text[i + 1] if i + 1 < len(text) else ""
-        if ch in _DUAL_JOINING and ARABIC.match(nxt or " ") and nxt not in "ًٌٍَُِّْ":
-            out.append("ـ" * n)
-    return "".join(out)
 
 
 # --------------------------------------------------------------------------
@@ -503,15 +528,15 @@ def about_banner(logo) -> Image.Image:
     # text panel on the left
     px, py, pw, phh = 40, 96, 1160, 420
     img.alpha_composite(glass_panel(pw, phh, 40), (px, py))
-    title = gradient_text(kashida("من نحن", 4), "display", 128)
-    img.alpha_composite(title, (px + pw - title.width - 20, py - 54))
+    head = title([("من", False), ("نحن", True)], 88)
+    img.alpha_composite(head, (px + pw - head.width - 56, py + 18))
     p1 = text_img("فانو ستور هو متجر متخصص في توفير جميع المنتجات الرقمية الخاصة بمنصة Discord، "
                   "حيث نقدم النيترو، البوستات، الأدوات، البوتات، والعديد من الخدمات الرقمية الأخرى "
-                  "بجودة عالية وأسعار تنافسية.", "body", 29, max_width=1010)
+                  "بجودة عالية وأسعار تنافسية.", "body", 27, max_width=1020, line_gap=-0.08)
     p2 = text_img("نسعى دائماً إلى تقديم تجربة شراء موثوقة وسريعة، مع ضمان جودة المنتجات "
-                  "وسرعة التسليم ودعم فني متواصل لضمان رضا عملائنا.", "light", 27,
-                  color=C["text_muted"], max_width=1010)
-    tx, ty = px + pw - 70, py + 150
+                  "وسرعة التسليم ودعم فني متواصل لضمان رضا عملائنا.", "light", 25,
+                  color=C["text_muted"], max_width=1020, line_gap=-0.08)
+    tx, ty = px + pw - 70, py + 18 + head.height - 4
     img.alpha_composite(p1, (tx - p1.width, ty))
     img.alpha_composite(p2, (tx - p2.width, ty + p1.height + 2))
     rule = Image.new("RGBA", (4, p1.height + p2.height - 34), (*C["glow_2"], 255))
@@ -534,13 +559,10 @@ def about_banner(logo) -> Image.Image:
         body = text_img(text, "body", size, max_width=cw - 56, align="center", line_gap=0.14)
         card.alpha_composite(body, ((cw - body.width) // 2, 42 + (ch - 42 - body.height) // 2))
         img.alpha_composite(card, (cx, cy))
-    # title card – stretched "سياساتنا", stacked like the original
+    # title card – "سياساتنا" selected, like the reference lettering
     tc = glass_panel(cw, ch, 30, 0.35, 90)
-    y = -14
-    for part in ("سيا", "سا", "تُنا"):          # سياساتنا split by syllable, stretched
-        word = gradient_text(kashida(part, 5), "display", 92)
-        tc.alpha_composite(word, (cw - word.width + 10, y))
-        y += 92
+    word = title([("سياساتنا", True)], 78)
+    tc.alpha_composite(word, ((cw - word.width) // 2, (ch - word.height) // 2))
     img.alpha_composite(tc, (40, cy))
     return img
 
@@ -553,22 +575,24 @@ def store_card_banner(logo) -> Image.Image:
     card = glass_panel(cw, ch, 44, 0.9, 80)
     t = logo_tile(logo, 196)
     card.alpha_composite(t, (36, 30))
-    name = text_img(config.BRAND_NAME, "headline", 56, align="left", shadow=False)
-    card.alpha_composite(name, (254, 18))
+    name = text_img(config.BRAND_NAME, "headline", 50, align="left", shadow=False)
+    card.alpha_composite(name, (254, 10))
     desc = text_img("Fano Store is an Arabic store that offers you all digital services", "light", 20,
                     color=C["text_muted"], max_width=330, align="left", shadow=False, line_gap=0.08)
-    card.alpha_composite(desc, (256, 18 + name.height - 24))
+    desc_y = 10 + name.height - 30
+    card.alpha_composite(desc, (256, desc_y))
     lab = text_img("GET", "headline", 28, align="center", shadow=False)
     btn = Image.new("RGBA", (140, 56), (*C["accent"], 0))
     btn.putalpha(rounded_mask((140, 56), 28))
     btn.alpha_composite(lab, ((140 - lab.width) // 2, (56 - lab.height) // 2 - 1))
-    card.alpha_composite(btn, (270, 172))
-    card.alpha_composite(icon_share(38), (cw - 76, 180))
+    btn_y = max(176, desc_y + desc.height - 8)
+    card.alpha_composite(btn, (270, btn_y))
+    card.alpha_composite(icon_share(38), (cw - 76, btn_y + 9))
     d = ImageDraw.Draw(card)
     d.line((36, 252, cw - 36, 252), fill=(*C["line"], 60), width=2)
     score = text_img("5.0", "headline", 46, align="left", shadow=False)
     card.alpha_composite(score, (24, 256))
-    card.alpha_composite(stars_row(5, 30, 7), (24 + score.width - 6, 279))
+    card.alpha_composite(stars_row(5, 30, 7), (24 + score.width - 6, 294))
     rat = text_img("100+ Ratings", "body", 21, color=C["text_muted"], align="left", shadow=False)
     card.alpha_composite(rat, (26, 256 + score.height - 34))
     age = text_img("12+", "headline", 46, align="right", shadow=False)
@@ -580,13 +604,14 @@ def store_card_banner(logo) -> Image.Image:
     return img
 
 
-def section_header(logo, number: str, title: str) -> Image.Image:
+def section_header(logo, number: str, heading: str) -> Image.Image:
     W_, H_ = 1920, 457
     img = background((W_, H_), focus=(0.5, 0.5), rings=6, slab=True)
     num = outline_numeral(number, 500, stroke=5)
     _place(img, num, 0, H_ - num.height + 150)        # cropped by the bottom edge, like the original
-    t = gradient_text(title, "display", 172)
-    img.alpha_composite(t, (W_ - t.width - 40, (H_ - t.height) // 2 + 4))
+    words = heading.split()
+    t = title([(w, i == len(words) - 1) for i, w in enumerate(words)], 150)
+    img.alpha_composite(t, (W_ - t.width - 70, (H_ - t.height) // 2))
     lk = lockup(logo, 32)
     img.alpha_composite(fade_line(250, 3, C["text"], "left"), (0, 34 + lk.height // 2 - 1))
     img.alpha_composite(lk, (262, 34))
@@ -656,8 +681,8 @@ def payments_banner(logo) -> Image.Image:
     wheel = payment_wheel(logo, 780)
     ws, pad = soft_shadow(wheel, blur=22, offset=14, opacity=0.55)
     _place(img, ws, 1440 - wheel.width // 2 - pad, 340 - wheel.height // 2 - pad)
-    t = gradient_text("طرق الدفع", "display", 210)
-    img.alpha_composite(t, (60, (H_ - t.height) // 2 + 10))
+    t = title([("طرق", False), ("الدفع", True)], 170)
+    img.alpha_composite(t, (80, (H_ - t.height) // 2))
     return img
 
 
@@ -713,12 +738,12 @@ def terms_banner(logo) -> Image.Image:
         _place(img, crystal_cluster(s, flip), x, H_ - s + 30)
     # title block with notched rules, as in the original
     rx = W_ - 90
-    t = gradient_text("الشروط والأحكام", "display", 116)
-    ty = 250
-    img.alpha_composite(t, (rx - t.width + 26, ty))
+    t = title([("الشروط", False), ("والأحكام", True)], 104)
+    ty = 230
+    img.alpha_composite(t, (rx - t.width, ty))
     lw = t.width + 20
     lx = rx - lw
-    for yy, up in ((ty - 14, True), (ty + t.height - 10, False)):
+    for yy, up in ((ty - 26, True), (ty + t.height + 14, False)):
         img.alpha_composite(fade_line(lw, 3, C["glow_2"]), (lx, yy))
         mx = lx + lw // 2
         notch = [(mx - 46, yy), (mx - 34, yy + (-10 if up else 10)), (mx + 34, yy + (-10 if up else 10)), (mx + 46, yy)]
@@ -730,7 +755,7 @@ def terms_banner(logo) -> Image.Image:
     pnl.alpha_composite(ar, (pw_ - ar.width - 28, 14))
     pnl.alpha_composite(en, (pw_ - en.width - 28, 14 + ar.height - 18))
     pnl.alpha_composite(icon_gavel(74), (32, (ph_ - 74) // 2))
-    img.alpha_composite(pnl, (lx + (lw - pw_) // 2, ty + t.height + 50))
+    img.alpha_composite(pnl, (lx + (lw - pw_) // 2, ty + t.height + 70))
     return img
 
 
@@ -771,11 +796,11 @@ def ticket_banner(logo) -> Image.Image:
     d.polygon([(0, H_ - 24), (850, H_ - 24), (862, H_), (0, H_)], fill=(*C["text"], 255))
     # title + sentence (left, right-aligned to the band)
     rx = 1010
-    t = gradient_text("التذكرة", "display", 320, top=C["glow_3"], bottom=C["glow_2"])
-    img.alpha_composite(t, (rx - t.width + 40, 40))
+    t = title([("التذكرة", True)], 230)
+    img.alpha_composite(t, (rx - t.width - 40, 90))
     s = text_img("عند فتحك للتذكرة فهذا يعني أنك توافق على جميع الشروط والسياسات الخاصة بخادم "
-                 "Fano Store", "body", 36, color=C["text"], max_width=880)
-    img.alpha_composite(s, (rx - s.width - 20, 40 + t.height - 70))
+                 "Fano Store", "body", 36, color=C["text"], max_width=860)
+    img.alpha_composite(s, (rx - s.width - 30, 90 + t.height + 20))
     return img
 
 

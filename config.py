@@ -120,9 +120,20 @@ FONTS = {
     "bold": FONTS_DIR / "ReadexPro-SemiBold.ttf",
     "body": FONTS_DIR / "ReadexPro-Medium.ttf",
     "light": FONTS_DIR / "ReadexPro-Regular.ttf",
-    # thin, monoline display lettering for big titles (banners)
+    # thin, monoline display lettering for big titles
     "display": FONTS_DIR / "ReadexPro-ExtraLight.ttf",
     "display_light": FONTS_DIR / "ReadexPro-Light.ttf",
+}
+
+# Banner typography: IBM Plex Sans Arabic (OFL) – the closest open font to the
+# reference lettering (thin monoline, rounded, flat extended final kaf).
+# It ships the Arabic presentation forms, so it works with arabic-reshaper.
+BANNER_FONTS = {
+    "display": FONTS_DIR / "IBMPlexSansArabic-Light.ttf",
+    "body": FONTS_DIR / "IBMPlexSansArabic-Regular.ttf",
+    "light": FONTS_DIR / "IBMPlexSansArabic-Light.ttf",
+    "bold": FONTS_DIR / "IBMPlexSansArabic-Medium.ttf",
+    "headline": FONTS_DIR / "IBMPlexSansArabic-SemiBold.ttf",
 }
 FALLBACK_FONTS = [
     "/usr/share/fonts/truetype/readexpro/ReadexPro-Bold.ttf",
