@@ -329,8 +329,12 @@ def build_video(background, chrome: list[Layer], scenes: list[SceneDesign],
     renderer = AdRenderer(background, chrome, scenes, duration)
 
     render_len = min(duration, preview_seconds) if preview_seconds else duration
-    video = VideoClip(renderer.make_frame, duration=render_len)
+    return write_video(renderer.make_frame, render_len, audio_path, audio_len, output_path)
 
+
+def write_video(make_frame, render_len: float, audio_path, audio_len: float | None, output_path) -> str:
+    """Encode frames from ``make_frame(t)`` to H.264/AAC MP4 (shared by every concept)."""
+    video = VideoClip(make_frame, duration=render_len)
     audio = None
     if audio_len:
         audio = AudioFileClip(str(audio_path))

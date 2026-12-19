@@ -93,11 +93,48 @@ class BrandColorTests(unittest.TestCase):
             re.compile(r"linear_gradient\([^\n]*?,\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+"),
             re.compile(r"Image\.new\(\s*\"RGBA?\"\s*,[^\n]*?\(\s*(?!0\s*,\s*0\s*,\s*0)\d+\s*,\s*\d+\s*,\s*\d+"),
         ]
-        for name in ("designer.py", "video_builder.py", "banners.py"):
+        for name in ("designer.py", "video_builder.py", "banners.py", "light_ad.py"):
             src = (ROOT / "src" / name).read_text(encoding="utf-8")
             for pat in patterns:
                 hit = pat.search(src)
                 self.assertIsNone(hit, f"{name}: hardcoded color in {hit.group(0) if hit else ''!r}")
+
+
+class LightConceptTests(unittest.TestCase):
+    """The bright 'live design' ad (python main.py --concept light)."""
+
+    @classmethod
+    def setUpClass(cls):
+        from src import light_ad
+        cls.light_ad = light_ad
+        cls.chrome, cls.scenes = light_ad.design_all(scraper.load_manifest())
+
+    def test_light_colors_are_brand_colors(self):
+        allowed = {config.hex_rgb(h) for h in config.PALETTE.values()}
+        for role, rgb in config.LIGHT_COLORS.items():
+            self.assertIn(tuple(rgb), allowed, f"LIGHT_COLORS[{role!r}] is not a brand color")
+
+    def test_same_timings_as_classic(self):
+        self.assertEqual([(s["start"], s["end"]) for s in config.LIGHT_SCENES],
+                         [(s["start"], s["end"]) for s in config.SCENES])
+
+    def test_layout_has_no_overlaps(self):
+        for sc in self.scenes:
+            self.assertEqual(self.light_ad.check_layout(sc, self.chrome), [], f"scene {sc.index + 1}")
+
+    def test_every_scene_has_a_cursor_selection(self):
+        for sc in self.scenes:
+            self.assertTrue(any(it.anim == "wipe" for it in sc.items), f"scene {sc.index + 1}")
+            self.assertGreaterEqual(len(sc.cursor), 3)
+        self.assertTrue(any(k[3] for k in self.scenes[-1].cursor), "CTA must click the button")
+
+    def test_frames_render(self):
+        scenes, dur = self.light_ad.sync(self.scenes, None)
+        r = self.light_ad.LightRenderer(self.chrome, scenes, dur)
+        for t in (0.1, 1.0, scenes[1].start, scenes[4].start + 5, dur - 0.01):
+            frame = r.make_frame(t)
+            self.assertEqual(frame.shape, (config.HEIGHT, config.WIDTH, 3))
+        self.assertGreater(frame.mean(), 150, "light concept should be bright")
 
 
 class BannerTests(unittest.TestCase):

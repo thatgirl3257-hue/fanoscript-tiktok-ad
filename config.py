@@ -225,3 +225,61 @@ SCENES = [
         "url": "fanoscript.com",
     },
 ]
+
+
+# --------------------------------------------------------------------------
+# "Live design" concept – a bright, light version of the ad
+# (python main.py --concept light  ->  output/tiktok_ad_light.mp4)
+#
+# A white design canvas: a named cursor drags the reference's selection box
+# over each key phrase and finally clicks "اطلب الآن". Same voice-over and
+# scene timings as SCENES. Every color still comes from PALETTE.
+# --------------------------------------------------------------------------
+LIGHT_OUTPUT_VIDEO = OUTPUT_DIR / "tiktok_ad_light.mp4"
+LIGHT_PREVIEW_DIR = OUTPUT_DIR / "previews_light"
+
+LIGHT_COLORS = {
+    "bg_top": _P["white"],
+    "bg_bottom": _P["light_lilac"],
+    "grid": _P["star_soft"],          # canvas grid lines
+    "ink": _P["ground_deep"],         # main text
+    "ink_soft": _P["brand_purple"],   # secondary text
+    "accent": _P["gem_pink"],         # cursor, handles, button, progress
+    "accent_2": _P["magenta"],
+    "violet": _P["light_soft"],       # bright flat shapes, swipe band
+    "lilac": _P["light_lilac"],
+    "star": _P["star_violet"],        # rating stars (never pink)
+    "card": _P["white"],
+    "shadow": _P["brand_purple"],     # soft, low-opacity purple shadows
+    "brand": _P["brand_purple"],
+    "brand_dark": _P["dark_purple"],
+    "on_accent": _P["white"],
+}
+
+# kicker = small line above the title; title = the phrase the cursor selects
+LIGHT_SCENES = [
+    {"kind": "hero", "start": 0.0, "end": 2.95,
+     "title": "Fano Store", "subtitle": "خدمات رقمية موثوقة لديسكورد والترفيه",
+     "chips": ["تفعيل فوري", "ضمان كامل", "دعم 24/7"]},
+    {"kind": "feature", "start": 2.95, "end": 7.95,
+     "image": {"kind": "banner", "index": 1}, "focus_x": 0.5, "tilt": -4, "badge": "الأكثر طلباً",
+     "kicker": "اشتراكات", "title": "ديسكورد نيترو", "subtitle": "تفعيل فوري وضمان كامل المدة",
+     "chips": ["تفعيل فوري", "ضمان كامل"]},
+    {"kind": "feature", "start": 7.95, "end": 12.65,
+     "image": {"kind": "banner", "index": 1}, "focus_x": 0.88, "tilt": 4,
+     "kicker": "ارفع مستوى سيرفرك", "title": "بوستات السيرفر", "subtitle": "بوستات مضمونة وتسليم سريع",
+     "chips": ["تسليم سريع", "ضمان كامل"]},
+    {"kind": "feature", "start": 12.65, "end": 15.85,
+     "image": {"kind": "banner", "index": 2}, "focus_x": 0.5, "tilt": -3,
+     "kicker": "خدمات ألعاب", "title": "ستيم أوف لاين", "subtitle": "بأسعار مميزة"},
+    # real customer reviews from fanoscript.com (quoted without names)
+    {"kind": "reviews", "start": 15.85, "end": 23.7,
+     "kicker": "ثقة عملائنا", "title": "أولاً",
+     "reviews": ["سريعين وأسلوب محترم جدًا شكرًا فانو ستور",
+                 "تجربة مو اخيرة، تعامل سلس وواضح ومضمون",
+                 "فوق التقييم وسريييعيين"],
+     "chips": ["دعم 24/7"]},
+    {"kind": "cta", "start": 23.7, "end": 26.04,
+     "kicker": "خدماتك الرقمية", "title": "بضغطة زر",
+     "button": "اطلب الآن", "url": "fanoscript.com"},
+]
