@@ -6,6 +6,7 @@
     python main.py --preview 5     # render only the first 5 seconds
     python main.py --concept light # bright "live design" ad -> output/tiktok_ad_light.mp4
     python main.py --concept shop  # phone shopping journey -> output/tiktok_ad_shop_safe.mp4
+    python main.py --concept poster # the editorial poster built live -> output/tiktok_ad_poster.mp4
     python main.py --poster        # TikTok-safe still images -> output/poster_pro.jpg (+ simpler variants)
 """
 import argparse
@@ -18,7 +19,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import config  # noqa: E402
-from src import designer, light_ad, poster, scraper, shop_ad, video_builder  # noqa: E402
+from src import designer, light_ad, poster, poster_video, scraper, shop_ad, video_builder  # noqa: E402
 
 
 def main() -> int:
@@ -32,7 +33,7 @@ def main() -> int:
     parser.add_argument("--poster", action="store_true", help="render the TikTok-safe still poster only")
     parser.add_argument("--shop-style", choices=["store", "safe"], default=config.SHOP_STYLE,
                         help="shop concept: store images & names, or TikTok-safe icons")
-    parser.add_argument("--concept", choices=["classic", "light", "shop"], default="classic",
+    parser.add_argument("--concept", choices=["classic", "light", "shop", "poster"], default="classic",
                         help="classic = dark purple ad; light = 'live design'; shop = phone shopping journey")
     args = parser.parse_args()
 
@@ -49,6 +50,15 @@ def main() -> int:
             path = config.OUTPUT_DIR / name
             fn(images, path)
             log.info("Poster: %s", path)
+        return 0
+
+    if args.concept == "poster":
+        config.SHOP_STYLE = "safe"
+        audio = args.audio if args.audio != config.AUDIO_PATH else config.SHOP_AUDIO_PATH
+        out = poster_video.build_poster_video(images, audio_path=audio,
+                                              output_path=args.output or config.OUTPUT_DIR / "tiktok_ad_poster.mp4",
+                                              preview_seconds=args.preview)
+        log.info("Done: %s", out)
         return 0
 
     if args.concept == "shop":

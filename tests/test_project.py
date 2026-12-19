@@ -93,7 +93,7 @@ class BrandColorTests(unittest.TestCase):
             re.compile(r"linear_gradient\([^\n]*?,\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+"),
             re.compile(r"Image\.new\(\s*\"RGBA?\"\s*,[^\n]*?\(\s*(?!0\s*,\s*0\s*,\s*0)\d+\s*,\s*\d+\s*,\s*\d+"),
         ]
-        for name in ("designer.py", "video_builder.py", "banners.py", "light_ad.py", "shop_ad.py", "poster.py"):
+        for name in ("designer.py", "video_builder.py", "banners.py", "light_ad.py", "shop_ad.py", "poster.py", "poster_video.py"):
             src = (ROOT / "src" / name).read_text(encoding="utf-8")
             for pat in patterns:
                 hit = pat.search(src)
@@ -197,6 +197,21 @@ class ShopConceptTests(unittest.TestCase):
 
 
 class PosterTests(unittest.TestCase):
+    def test_poster_video_builds_to_the_poster(self):
+        from src import poster_video
+        orig = config.SHOP_STYLE
+        config.SHOP_STYLE = "safe"
+        try:
+            v = poster_video.PosterVideo(scraper.load_manifest(), 22.3)
+            self.assertEqual(v.make_frame(0.0).shape, (config.HEIGHT, config.WIDTH, 3))
+            last = v.make_frame(22.29)
+        finally:
+            config.SHOP_STYLE = orig
+        self.assertEqual(last.shape, (config.HEIGHT, config.WIDTH, 3))
+        for name, (start, anim) in poster_video.TIMELINE.items():
+            self.assertIn(name, v.layers)
+            self.assertLess(start + poster_video.DUR[anim], 22.3, name)
+
     def test_pro_poster_renders(self):
         from src import poster
         orig = config.SHOP_STYLE
