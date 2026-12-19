@@ -93,7 +93,7 @@ class BrandColorTests(unittest.TestCase):
             re.compile(r"linear_gradient\([^\n]*?,\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+"),
             re.compile(r"Image\.new\(\s*\"RGBA?\"\s*,[^\n]*?\(\s*(?!0\s*,\s*0\s*,\s*0)\d+\s*,\s*\d+\s*,\s*\d+"),
         ]
-        for name in ("designer.py", "video_builder.py", "banners.py", "light_ad.py", "shop_ad.py"):
+        for name in ("designer.py", "video_builder.py", "banners.py", "light_ad.py", "shop_ad.py", "poster.py"):
             src = (ROOT / "src" / name).read_text(encoding="utf-8")
             for pat in patterns:
                 hit = pat.search(src)
@@ -194,6 +194,18 @@ class ShopConceptTests(unittest.TestCase):
         self.assertEqual(len(r.taps), 3)
         for t in (0.2, scenes[1].start + 0.2, scenes[2].start + 3, scenes[4].start + 4, dur - 0.01):
             self.assertEqual(r.make_frame(t).shape, (config.HEIGHT, config.WIDTH, 3))
+
+
+class PosterTests(unittest.TestCase):
+    def test_pro_poster_renders(self):
+        from src import poster
+        orig = config.SHOP_STYLE
+        config.SHOP_STYLE = "safe"
+        try:
+            img = poster.make_pro_poster(scraper.load_manifest())
+        finally:
+            config.SHOP_STYLE = orig
+        self.assertEqual(img.size, (config.WIDTH, config.HEIGHT))
 
 
 class BannerTests(unittest.TestCase):

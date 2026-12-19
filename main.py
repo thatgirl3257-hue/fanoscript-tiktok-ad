@@ -6,7 +6,7 @@
     python main.py --preview 5     # render only the first 5 seconds
     python main.py --concept light # bright "live design" ad -> output/tiktok_ad_light.mp4
     python main.py --concept shop  # phone shopping journey -> output/tiktok_ad_shop_safe.mp4
-    python main.py --poster        # TikTok-safe still images -> output/poster_full.jpg, poster_shop.jpg
+    python main.py --poster        # TikTok-safe still images -> output/poster_pro.jpg (+ simpler variants)
 """
 import argparse
 import logging
@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import config  # noqa: E402
-from src import designer, light_ad, scraper, shop_ad, video_builder  # noqa: E402
+from src import designer, light_ad, poster, scraper, shop_ad, video_builder  # noqa: E402
 
 
 def main() -> int:
@@ -44,7 +44,8 @@ def main() -> int:
 
     if args.poster:
         config.SHOP_STYLE = "safe"
-        for name, fn in (("poster_full.jpg", shop_ad.make_full_poster), ("poster_shop.jpg", shop_ad.make_poster)):
+        for name, fn in (("poster_pro.jpg", poster.make_pro_poster),
+                         ("poster_full.jpg", shop_ad.make_full_poster), ("poster_shop.jpg", shop_ad.make_poster)):
             path = config.OUTPUT_DIR / name
             fn(images, path)
             log.info("Poster: %s", path)
