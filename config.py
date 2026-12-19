@@ -359,7 +359,7 @@ SHOP_SCENES = [
 #           with the new voice-over and music – output/tiktok_ad_shop.mp4
 # "safe"  = TikTok-safe: drawn icons, no third-party names or logos
 #           – output/tiktok_ad_shop_safe.mp4
-SHOP_STYLE = "store"
+SHOP_STYLE = "safe"   # the store-image version received a TikTok warning
 SHOP_SAFE_OUTPUT_VIDEO = OUTPUT_DIR / "tiktok_ad_shop_safe.mp4"
 
 # Same story and timings as SHOP_SCENES (they follow voice_shop.mp3), with the
