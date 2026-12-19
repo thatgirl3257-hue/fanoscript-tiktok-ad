@@ -687,3 +687,115 @@ def make_poster(images, path=None) -> Image.Image:
     if path:
         img.save(path, quality=95)
     return img
+
+
+def make_full_poster(images, path=None) -> Image.Image:
+    """Complete 1080x1920 ad image: brand, headline, the three services, features,
+    rating + a real review, payment methods and the order button (TikTok-safe)."""
+    from src.designer import icon_arrow_left
+    logo, scenes = design_all(images)
+    r = ShopRenderer(logo, scenes, scenes[-1].end)
+    f = r._background(5.0)
+
+    def centre(im, y):
+        _place(f, im, (W - im.width) // 2, y)
+        return y + im.height
+
+    # brand lockup
+    tile = logo_tile(logo, 84)
+    word = txt(config.BRAND_NAME, "headline", 46, color=K["white"], align="left")
+    lock = Image.new("RGBA", (tile.width + 18 + word.width, max(tile.height, word.height)), (0, 0, 0, 0))
+    lock.alpha_composite(tile, (0, (lock.height - tile.height) // 2))
+    lock.alpha_composite(word, (tile.width + 18, (lock.height - word.height) // 2))
+    y = centre(lock, 130) + 26
+
+    # headline + sub
+    y = centre(txt("خدماتك الرقمية بدون تعب", "headline", 86, color=K["white"], align="center"), y) - 18
+    y = centre(txt("تجربة شراء موثوقة وسريعة", "body", 44, color=K["white"], align="center"), y) + 44
+
+    # three service cards (RTL: first on the right)
+    services = [("gem", "اشتراكات رقمية"), ("rocket", "تعزيز السيرفرات"), ("controller", "خدمات الألعاب")]
+    cw, ch, gap = 312, 318, 22
+    x = (W + 3 * cw + 2 * gap) // 2
+    for icon, name in services:
+        card = Image.new("RGBA", (cw, ch), (*K["white"], 0))
+        card.putalpha(rounded_mask((cw, ch), 34))
+        art = product_art(icon, (cw - 28, 210))
+        art.putalpha(rounded_mask(art.size, 24))
+        card.alpha_composite(art, (14, 14))
+        nm = txt(name, "headline", 34, align="center")
+        card.alpha_composite(nm, ((cw - nm.width) // 2, 236))
+        sh, pad = soft_shadow(card, blur=18, offset=10, opacity=0.3)
+        x -= cw
+        _place(f, sh, x - pad, y - pad)
+        x -= gap
+    y += ch + 40
+
+    # features
+    feats = ["دعم فني متواصل", "تفعيل سريع", "أسعار مناسبة"]
+    pills = []
+    for t in feats:
+        lab = txt(t, "bold", 32, color=K["white"])
+        ic = icon_check(40, bg=K["white"], fg=K["accent"])
+        w, h = lab.width + ic.width + 44, 66
+        p = Image.new("RGBA", (w, h), (*K["white"], 0))
+        p.putalpha(rounded_mask((w, h), h // 2).point(lambda a: a * 50 // 255))
+        p.alpha_composite(rounded_outline((w, h), h // 2, 2, (*K["white"], 170)))
+        p.alpha_composite(ic, (w - ic.width - 14, (h - ic.height) // 2))
+        p.alpha_composite(lab, (w - ic.width - 22 - lab.width, (h - lab.height) // 2 - 2))
+        pills.append(p)
+    total = sum(p.width for p in pills) + 14 * (len(pills) - 1)
+    x = (W + total) // 2
+    for p in pills:
+        x -= p.width
+        _place(f, p, x, y)
+        x -= 14
+    y += 66 + 44
+
+    # rating + one real review
+    rw, rh = W - 120, 290
+    rc = Image.new("RGBA", (rw, rh), (*K["white"], 0))
+    rc.putalpha(rounded_mask((rw, rh), 34))
+    score = txt("5.0", "headline", 104)
+    rc.alpha_composite(score, (rw - 40 - score.width, 4))
+    st = stars(5, 34, 6)
+    rc.alpha_composite(st, (rw - 40 - st.width, 4 + score.height - 18))
+    cnt = txt("+100 تقييم", "body", 26, color=K["ink_soft"])
+    rc.alpha_composite(cnt, (rw - 40 - cnt.width, 4 + score.height + 16))
+    ImageDraw.Draw(rc).line((rw - 300, 40, rw - 300, rh - 40), fill=(*K["line"], 140), width=2)
+    lab = txt("من تقييمات عملائنا", "bold", 28, color=K["ink_soft"])
+    rc.alpha_composite(lab, (rw - 330 - lab.width, 36))
+    quote = txt(config.SHOP_REVIEWS[0], "body", 36, max_width=rw - 380)
+    rc.alpha_composite(quote, (rw - 330 - quote.width, 36 + lab.height - 6))
+    sh, pad = soft_shadow(rc, blur=18, offset=10, opacity=0.3)
+    _place(f, sh, 60 - pad, y - pad)
+    y += rh + 44
+
+    # payment methods
+    y = centre(txt("طرق الدفع", "headline", 38, color=K["white"], align="center"), y) - 4
+    pay = chips_rtl(config.SHOP_PAYMENTS, W - 120, fill=K["white"], ink=K["ink"])
+    pay = pay.resize((int(pay.width * 1.2), int(pay.height * 1.2)), Image.LANCZOS)
+    bb = pay.getchannel("A").getbbox()
+    pay = pay.crop((bb[0], 0, bb[2], pay.height))
+    y = centre(pay, y) + 54
+
+    # order button + website
+    bw, bh = 780, 150
+    btn = linear_gradient((bw, bh), K["accent_2"], K["accent"], horizontal=True).convert("RGBA")
+    btn.putalpha(rounded_mask((bw, bh), bh // 2))
+    lab = txt("اطلب الآن", "headline", 62, color=K["white"])
+    arrow = icon_arrow_left(58, K["white"])
+    gw = lab.width + 24 + arrow.width
+    bx = (bw - gw) // 2
+    btn.alpha_composite(arrow, (bx, (bh - arrow.height) // 2))
+    btn.alpha_composite(lab, (bx + arrow.width + 24, (bh - lab.height) // 2 - 4))
+    btn.alpha_composite(rounded_outline((bw, bh), bh // 2, 3, (*K["white"], 170)))
+    sh, pad = soft_shadow(btn, blur=24, offset=14, opacity=0.35)
+    _place(f, sh, (W - bw) // 2 - pad, y - pad)
+    y += bh + 16
+    centre(txt(config.WEBSITE_LABEL, "headline", 46, color=K["white"], align="center"), y)
+
+    img = f.convert("RGB")
+    if path:
+        img.save(path, quality=95)
+    return img
