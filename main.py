@@ -5,6 +5,7 @@
     python main.py --previews-only # only write output/previews/*.png
     python main.py --preview 5     # render only the first 5 seconds
     python main.py --concept light # bright "live design" ad -> output/tiktok_ad_light.mp4
+    python main.py --concept shop  # "your order in 26 seconds" -> output/tiktok_ad_shop.mp4
 """
 import argparse
 import logging
@@ -16,7 +17,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import config  # noqa: E402
-from src import designer, light_ad, scraper, video_builder  # noqa: E402
+from src import designer, light_ad, scraper, shop_ad, video_builder  # noqa: E402
 
 
 def main() -> int:
@@ -27,8 +28,8 @@ def main() -> int:
     parser.add_argument("--audio", type=Path, default=config.AUDIO_PATH, help="audio file (default: content.mp3)")
     parser.add_argument("--output", type=Path, default=None,
                         help="output mp4 path (default depends on --concept)")
-    parser.add_argument("--concept", choices=["classic", "light"], default="classic",
-                        help="classic = dark purple ad; light = bright 'live design' ad")
+    parser.add_argument("--concept", choices=["classic", "light", "shop"], default="classic",
+                        help="classic = dark purple ad; light = 'live design'; shop = phone shopping journey")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(message)s")
@@ -36,6 +37,14 @@ def main() -> int:
 
     images = scraper.scrape(force=args.refresh)
     log.info("Images: %s", ", ".join(f"{im.file}[{im.kind}]" for im in images))
+
+    if args.concept == "shop":
+        out = shop_ad.build_shop_video(images, audio_path=args.audio,
+                                       output_path=args.output or config.SHOP_OUTPUT_VIDEO,
+                                       preview_seconds=args.preview, previews_only=args.previews_only)
+        if out:
+            log.info("Done: %s", out)
+        return 0
 
     if args.concept == "light":
         out = light_ad.build_light_video(images, audio_path=args.audio,

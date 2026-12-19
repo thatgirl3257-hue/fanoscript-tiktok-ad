@@ -93,7 +93,7 @@ class BrandColorTests(unittest.TestCase):
             re.compile(r"linear_gradient\([^\n]*?,\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+"),
             re.compile(r"Image\.new\(\s*\"RGBA?\"\s*,[^\n]*?\(\s*(?!0\s*,\s*0\s*,\s*0)\d+\s*,\s*\d+\s*,\s*\d+"),
         ]
-        for name in ("designer.py", "video_builder.py", "banners.py", "light_ad.py"):
+        for name in ("designer.py", "video_builder.py", "banners.py", "light_ad.py", "shop_ad.py"):
             src = (ROOT / "src" / name).read_text(encoding="utf-8")
             for pat in patterns:
                 hit = pat.search(src)
@@ -135,6 +135,42 @@ class LightConceptTests(unittest.TestCase):
             frame = r.make_frame(t)
             self.assertEqual(frame.shape, (config.HEIGHT, config.WIDTH, 3))
         self.assertGreater(frame.mean(), 150, "light concept should be bright")
+
+
+class ShopConceptTests(unittest.TestCase):
+    """'Your order in 26 seconds' (python main.py --concept shop)."""
+
+    @classmethod
+    def setUpClass(cls):
+        from src import shop_ad
+        cls.shop_ad = shop_ad
+        cls.logo, cls.scenes = shop_ad.design_all(scraper.load_manifest())
+
+    def test_shop_colors_are_brand_colors(self):
+        allowed = {config.hex_rgb(h) for h in config.PALETTE.values()}
+        for role, rgb in config.SHOP_COLORS.items():
+            self.assertIn(tuple(rgb), allowed, f"SHOP_COLORS[{role!r}] is not a brand color")
+
+    def test_story_and_timings(self):
+        kinds = [s.kind for s in self.scenes]
+        self.assertEqual(kinds, ["splash", "product", "product", "product", "reviews", "checkout"])
+        self.assertEqual([(s["start"], s["end"]) for s in config.SHOP_SCENES],
+                         [(s["start"], s["end"]) for s in config.SCENES])
+        for sc in self.scenes:
+            if sc.tap is not None:
+                self.assertLess(sc.tap + 0.6, sc.duration, f"tap too late in scene {sc.index + 1}")
+
+    def test_buttons_stay_in_safe_area(self):
+        sm = self.shop_ad
+        for y in (sm.BUTTON_Y, sm.BUTTON_Y + 40):
+            self.assertLess(sm.SY + y + 108, config.SAFE_BOTTOM)
+
+    def test_cart_counts_up_and_frames_render(self):
+        scenes, dur = self.shop_ad.sync(self.scenes, None)
+        r = self.shop_ad.ShopRenderer(self.logo, scenes, dur)
+        self.assertEqual(len(r.taps), 3)
+        for t in (0.2, scenes[1].start + 0.2, scenes[2].start + 3, scenes[4].start + 4, dur - 0.01):
+            self.assertEqual(r.make_frame(t).shape, (config.HEIGHT, config.WIDTH, 3))
 
 
 class BannerTests(unittest.TestCase):

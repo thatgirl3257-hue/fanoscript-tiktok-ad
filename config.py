@@ -283,3 +283,63 @@ LIGHT_SCENES = [
      "kicker": "خدماتك الرقمية", "title": "بضغطة زر",
      "button": "اطلب الآن", "url": "fanoscript.com"},
 ]
+
+
+# --------------------------------------------------------------------------
+# "Your order in 26 seconds" concept – a shopping journey inside a phone
+# (python main.py --concept shop  ->  output/tiktok_ad_shop.mp4)
+# --------------------------------------------------------------------------
+SHOP_OUTPUT_VIDEO = OUTPUT_DIR / "tiktok_ad_shop.mp4"
+SHOP_PREVIEW_DIR = OUTPUT_DIR / "previews_shop"
+
+SHOP_COLORS = {
+    "bg_1": _P["gem_pink"],           # vivid gradient background
+    "bg_2": _P["light_soft"],
+    "bg_3": _P["brand_purple"],
+    "headline": _P["white"],
+    "sub": _P["white"],
+    "screen": _P["white"],
+    "screen_tint": _P["light_lilac"],
+    "ink": _P["ground_deep"],
+    "ink_soft": _P["brand_purple"],
+    "accent": _P["gem_pink"],
+    "accent_2": _P["magenta"],
+    "done": _P["light_violet"],       # "added" state / success
+    "frame": _P["dark_purple"],
+    "star": _P["star_violet"],
+    "line": _P["star_soft"],
+    "white": _P["white"],
+}
+
+# Store payment methods, from the store's own settings on fanoscript.com
+SHOP_PAYMENTS = ["مدى", "Apple Pay", "STC Pay", "بطاقة ائتمانية", "محفظة المتجر"]
+
+# Real customer reviews from fanoscript.com (quoted without names)
+SHOP_REVIEWS = [
+    "سريعين وأسلوب محترم جدًا شكرًا فانو ستور",
+    "تجربة مو اخيرة، تعامل سلس وواضح ومضمون",
+    "فوق التقييم وسريييعيين",
+    "ربي يسعدهم تعامل طيب وخدمه سريع",
+]
+
+# desc lines come from the store's own "about us" text
+SHOP_SCENES = [
+    {"kind": "splash", "start": 0.0, "end": 2.95,
+     "headline": "Fano Store", "sub": "متجرك للخدمات الرقمية"},
+    {"kind": "product", "start": 2.95, "end": 7.95, "tap": 2.0,
+     "headline": "ديسكورد نيترو", "sub": "تفعيل فوري وضمان كامل",
+     "image": {"kind": "banner", "index": 1}, "focus_x": 0.5,
+     "name": "اشتراكات ديسكورد نيترو", "tags": ["تفعيل فوري", "ضمان كامل المدة"], "cart": "نيترو", "desc": "تجربة شراء موثوقة وسريعة"},
+    {"kind": "product", "start": 7.95, "end": 12.65, "tap": 1.9,
+     "headline": "بوستات السيرفر", "sub": "ارفع مستوى سيرفرك",
+     "image": {"kind": "banner", "index": 1}, "focus_x": 0.88,
+     "name": "بوستات السيرفر", "tags": ["تسليم سريع", "مضمونة"], "cart": "بوستات", "desc": "مع دعم فني متواصل"},
+    {"kind": "product", "start": 12.65, "end": 15.85, "tap": 1.4,
+     "headline": "ألعاب ستيم", "sub": "أوف لاين بأسعار مميزة",
+     "image": {"kind": "banner", "index": 2}, "focus_x": 0.5,
+     "name": "خدمات ألعاب ستيم", "tags": ["أوف لاين", "أسعار مميزة"], "cart": "ستيم", "desc": "بجودة عالية وأسعار تنافسية"},
+    {"kind": "reviews", "start": 15.85, "end": 23.7,
+     "headline": "عملاؤنا يقولون", "sub": "ودعمنا معك 24/7"},
+    {"kind": "checkout", "start": 23.7, "end": 26.04, "tap": 0.8,
+     "headline": "اطلب الآن", "sub": "fanoscript.com"},
+]
