@@ -145,6 +145,7 @@ class ShopConceptTests(unittest.TestCase):
         from src import shop_ad
         cls.shop_ad = shop_ad
         cls.logo, cls.scenes = shop_ad.design_all(scraper.load_manifest())
+        cls.store_specs = config.SHOP_SCENES_STORE
 
     def test_shop_colors_are_brand_colors(self):
         allowed = {config.hex_rgb(h) for h in config.PALETTE.values()}
@@ -171,6 +172,9 @@ class ShopConceptTests(unittest.TestCase):
             for word in banned:
                 self.assertNotIn(word, t.lower(), f"{t!r} contains {word!r}")
         self.assertTrue(all("icon" in sp for sp in config.SHOP_SCENES if sp["kind"] == "product"))
+        # both styles share the same timings and taps (they follow the same voice-over)
+        self.assertEqual([(s["start"], s["end"], s.get("tap")) for s in config.SHOP_SCENES],
+                         [(s["start"], s["end"], s.get("tap")) for s in config.SHOP_SCENES_STORE])
         if config.SHOP_AUDIO_PATH.exists():
             from src.video_builder import audio_duration
             self.assertAlmostEqual(audio_duration(config.SHOP_AUDIO_PATH),

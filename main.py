@@ -28,6 +28,8 @@ def main() -> int:
     parser.add_argument("--audio", type=Path, default=config.AUDIO_PATH, help="audio file (default: content.mp3)")
     parser.add_argument("--output", type=Path, default=None,
                         help="output mp4 path (default depends on --concept)")
+    parser.add_argument("--shop-style", choices=["store", "safe"], default=config.SHOP_STYLE,
+                        help="shop concept: store images & names, or TikTok-safe icons")
     parser.add_argument("--concept", choices=["classic", "light", "shop"], default="classic",
                         help="classic = dark purple ad; light = 'live design'; shop = phone shopping journey")
     args = parser.parse_args()
@@ -40,8 +42,10 @@ def main() -> int:
 
     if args.concept == "shop":
         audio = args.audio if args.audio != config.AUDIO_PATH else config.SHOP_AUDIO_PATH
+        config.SHOP_STYLE = args.shop_style
+        default_out = config.SHOP_OUTPUT_VIDEO if args.shop_style == "store" else config.SHOP_SAFE_OUTPUT_VIDEO
         out = shop_ad.build_shop_video(images, audio_path=audio,
-                                       output_path=args.output or config.SHOP_OUTPUT_VIDEO,
+                                       output_path=args.output or default_out,
                                        preview_seconds=args.preview, previews_only=args.previews_only)
         if out:
             log.info("Done: %s", out)

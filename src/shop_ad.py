@@ -26,7 +26,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import config
 from src.banners import logo_tile, text_img
 from src.designer import (
-    _place, icon_check, icon_star, linear_gradient, load_image, pick_image,
+    _place, cover_crop, icon_check, icon_star, linear_gradient, load_image, pick_image,
     rounded_mask, rounded_outline, soft_shadow,
 )
 from src.scraper import ScrapedImage
@@ -187,11 +187,21 @@ def product_art(icon: str, size) -> Image.Image:
     return art
 
 
-def product_screen(icon, name, tags, desc: str, added: bool) -> Image.Image:
+def visual(sp: dict, images, size) -> Image.Image:
+    """Product visual: the store's own image ('store' style) or a drawn icon ('safe')."""
+    sel = sp.get("image")
+    if sel:
+        img = load_image(pick_image(images, sel.get("kind", "banner"), sel.get("index", 0)))
+        if img is not None:
+            return cover_crop(img, size, focus_x=sp.get("focus_x", 0.5))
+    return product_art(sp.get("icon", "gem"), size)
+
+
+def product_screen(art: Image.Image, name, tags, desc: str, added: bool) -> Image.Image:
     s = _screen_base()
     pad = 26
     cw, ch = SW - 2 * pad, 360
-    pic = product_art(icon, (cw, ch))
+    pic = art.copy()
     pic.putalpha(rounded_mask((cw, ch), 34))
     sh, sp = soft_shadow(pic, blur=14, offset=8, opacity=0.25)
     s.alpha_composite(sh, (pad - sp, TOPBAR + 14 - sp))
@@ -265,7 +275,7 @@ def reviews_screen() -> Image.Image:
     return s
 
 
-def checkout_screen(specs, done: bool) -> Image.Image:
+def checkout_screen(specs, images, done: bool) -> Image.Image:
     s = _screen_base()
     pad = 24
     y = TOPBAR + 16
@@ -273,7 +283,7 @@ def checkout_screen(specs, done: bool) -> Image.Image:
     s.alpha_composite(head, (SW - pad - head.width, y))
     y += head.height + 4
     for sp in specs:   # cart line items (thumbnail + name + check)
-        th = product_art(sp["icon"], (120, 84))
+        th = visual(sp, images, (120, 84))
         th.putalpha(rounded_mask((120, 84), 18))
         s.alpha_composite(th, (SW - pad - 120, y))
         nm = txt(sp["cart"], "bold", 32)
@@ -378,11 +388,17 @@ class ShopScene:
         return self.end - self.start
 
 
+def shop_scenes(style: str | None = None) -> list[dict]:
+    style = style or config.SHOP_STYLE
+    return config.SHOP_SCENES_STORE if style == "store" else config.SHOP_SCENES
+
+
 def design_all(images: list[ScrapedImage]):
     logo = load_image(pick_image(images, "logo", 0)) if images else None
     scenes = []
-    products = [s for s in config.SHOP_SCENES if s["kind"] == "product"]
-    for i, sp in enumerate(config.SHOP_SCENES):
+    specs = shop_scenes()
+    products = [s for s in specs if s["kind"] == "product"]
+    for i, sp in enumerate(specs):
         hl = txt(sp["headline"], "headline", 112, color=K["headline"], align="center", max_width=980)
         sub = txt(sp["sub"], "body", 50, color=K["sub"], align="center", max_width=980)
         kind = sp["kind"]
@@ -390,7 +406,7 @@ def design_all(images: list[ScrapedImage]):
         if kind == "splash":
             sc.screen = splash_screen(logo)
         elif kind == "product":
-            args = (sp["icon"], sp["name"], sp["tags"], sp["desc"])
+            args = (visual(sp, images, (SW - 52, 360)), sp["name"], sp["tags"], sp["desc"])
             sc.screen = product_screen(*args, False)
             sc.screen_after = product_screen(*args, True)
             sc.tap, sc.adds_to_cart = sp["tap"], True
@@ -398,8 +414,8 @@ def design_all(images: list[ScrapedImage]):
         elif kind == "reviews":
             sc.screen = reviews_screen()
         elif kind == "checkout":
-            sc.screen = checkout_screen(products, False)
-            sc.screen_after = checkout_screen(products, True)
+            sc.screen = checkout_screen(products, images, False)
+            sc.screen_after = checkout_screen(products, images, True)
             sc.tap = sp["tap"]
             sc.tap_pos = (SW // 2 + 40, BUTTON_Y + 40 + 54)
         scenes.append(sc)

@@ -353,3 +353,38 @@ SHOP_SCENES = [
     {"kind": "checkout", "start": 18.0, "end": 22.32, "tap": 1.5,
      "headline": "اطلبها الحين", "sub": "fanoscript.com"},
 ]
+
+
+# "store" = the store's own images and product names (Nitro, Boosts, Steam)
+#           with the new voice-over and music – output/tiktok_ad_shop.mp4
+# "safe"  = TikTok-safe: drawn icons, no third-party names or logos
+#           – output/tiktok_ad_shop_safe.mp4
+SHOP_STYLE = "store"
+SHOP_SAFE_OUTPUT_VIDEO = OUTPUT_DIR / "tiktok_ad_shop_safe.mp4"
+
+# Same story and timings as SHOP_SCENES (they follow voice_shop.mp3), with the
+# store's banners and product names. Note: the banners show Discord/Steam
+# logos, which TikTok may reject without the brand owner's authorisation.
+SHOP_SCENES_STORE = [
+    {"kind": "splash", "start": 0.0, "end": 3.8,
+     "headline": "Fano Store", "sub": "متجرك للخدمات الرقمية"},
+    {"kind": "product", "start": 3.8, "end": 7.7, "tap": 2.85,
+     "headline": "ديسكورد نيترو", "sub": "تفعيل فوري وضمان كامل",
+     "image": {"kind": "banner", "index": 1}, "focus_x": 0.5,
+     "name": "اشتراكات ديسكورد نيترو", "tags": ["تفعيل فوري", "ضمان كامل المدة"], "cart": "نيترو",
+     "desc": "تجربة شراء موثوقة وسريعة"},
+    {"kind": "product", "start": 7.7, "end": 10.34, "tap": 1.55,
+     "headline": "بوستات السيرفر", "sub": "ارفع مستوى سيرفرك",
+     "image": {"kind": "banner", "index": 1}, "focus_x": 0.88,
+     "name": "بوستات السيرفر", "tags": ["تسليم سريع", "مضمونة"], "cart": "بوستات",
+     "desc": "مع دعم فني متواصل"},
+    {"kind": "product", "start": 10.34, "end": 12.9, "tap": 1.45,
+     "headline": "ألعاب ستيم", "sub": "أوف لاين بأسعار مميزة",
+     "image": {"kind": "banner", "index": 2}, "focus_x": 0.5,
+     "name": "خدمات ألعاب ستيم", "tags": ["أوف لاين", "أسعار مميزة"], "cart": "ستيم",
+     "desc": "بجودة عالية وأسعار تنافسية"},
+    {"kind": "reviews", "start": 12.9, "end": 18.0,
+     "headline": "عملاؤنا يقولون", "sub": "ودعمنا معك 24/7"},
+    {"kind": "checkout", "start": 18.0, "end": 22.32, "tap": 1.5,
+     "headline": "اطلب الآن", "sub": "fanoscript.com"},
+]
