@@ -18,6 +18,8 @@ assets/images/*
 # Audio voice-over (add your own content.mp3 locally)
 *.mp3
 !content.mp3
+!audio/voice_shop.mp3
+!audio/content_shop.mp3
 *.wav
 *.m4a
 

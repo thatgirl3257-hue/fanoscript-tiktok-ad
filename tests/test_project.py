@@ -154,8 +154,27 @@ class ShopConceptTests(unittest.TestCase):
     def test_story_and_timings(self):
         kinds = [s.kind for s in self.scenes]
         self.assertEqual(kinds, ["splash", "product", "product", "product", "reviews", "checkout"])
-        self.assertEqual([(s["start"], s["end"]) for s in config.SHOP_SCENES],
-                         [(s["start"], s["end"]) for s in config.SCENES])
+        times = [(s["start"], s["end"]) for s in config.SHOP_SCENES]
+        for (a0, a1), (b0, _) in zip(times, times[1:]):
+            self.assertAlmostEqual(a1, b0)          # contiguous, no gaps
+
+    def test_tiktok_safe_copy_and_audio(self):
+        """No third-party brand names in on-screen copy; own soundtrack present."""
+        banned = ["ديسكورد", "نيترو", "ستيم", "discord", "nitro", "steam", "الأفضل", "100%"]
+        texts = []
+        for sp in config.SHOP_SCENES:
+            for key in ("headline", "sub", "name", "cart", "desc"):
+                if sp.get(key):
+                    texts.append(sp[key])
+            texts += sp.get("tags", [])
+        for t in texts:
+            for word in banned:
+                self.assertNotIn(word, t.lower(), f"{t!r} contains {word!r}")
+        self.assertTrue(all("icon" in sp for sp in config.SHOP_SCENES if sp["kind"] == "product"))
+        if config.SHOP_AUDIO_PATH.exists():
+            from src.video_builder import audio_duration
+            self.assertAlmostEqual(audio_duration(config.SHOP_AUDIO_PATH),
+                                   config.SHOP_SCENES[-1]["end"], delta=0.3)
         for sc in self.scenes:
             if sc.tap is not None:
                 self.assertLess(sc.tap + 0.6, sc.duration, f"tap too late in scene {sc.index + 1}")

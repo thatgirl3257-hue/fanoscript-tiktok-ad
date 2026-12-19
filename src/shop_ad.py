@@ -8,6 +8,10 @@ a tap on «اطلب الآن» → success.
 Look: vivid gem-pink → soft-violet gradient, big white headlines above a
 white phone, IBM Plex Sans Arabic. Colors from PALETTE (SHOP_COLORS).
 
+TikTok-safe: no third-party brand names or logos (product visuals are drawn
+icons), original background music (tools/make_shop_audio.py), copy without
+absolute claims. Soundtrack: audio/content_shop.mp3.
+
     python main.py --concept shop      # -> output/tiktok_ad_shop.mp4
 """
 from __future__ import annotations
@@ -22,7 +26,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import config
 from src.banners import logo_tile, text_img
 from src.designer import (
-    _place, cover_crop, icon_check, icon_star, linear_gradient, load_image, pick_image,
+    _place, icon_check, icon_star, linear_gradient, load_image, pick_image,
     rounded_mask, rounded_outline, soft_shadow,
 )
 from src.scraper import ScrapedImage
@@ -117,12 +121,77 @@ def screen_button(label: str, done: bool, w: int = SW - 70, h: int = 108) -> Ima
 BUTTON_Y = 820   # screen y of product / checkout buttons
 
 
-def product_screen(img, focus_x, name, tags, desc: str, added: bool) -> Image.Image:
+def _icon_canvas(size: int, s: int = 4):
+    img = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
+    return img, ImageDraw.Draw(img), size * s
+
+
+def icon_gem(size: int) -> Image.Image:
+    img, d, S = _icon_canvas(size)
+    t = S * 0.36
+    A, B = (S * 0.3, S * 0.12), (S * 0.7, S * 0.12)
+    Lp, Rp = (S * 0.08, t), (S * 0.92, t)
+    M1, M2, tip = (S * 0.38, t), (S * 0.62, t), (S * 0.5, S * 0.9)
+    for pts, col in (([A, B, M2, M1], K["white"]), ([Lp, A, M1], K["screen_tint"]),
+                     ([B, Rp, M2], K["screen_tint"]), ([Lp, M1, tip], K["white"]),
+                     ([M1, M2, tip], K["screen_tint"]), ([M2, Rp, tip], K["white"])):
+        d.polygon(pts, fill=(*col, 255))
+    for seg in ([A, B, Rp, tip, Lp, A], [Lp, Rp], [M1, tip], [M2, tip]):
+        d.line(seg, fill=(*K["bg_3"], 140), width=int(S * 0.012), joint="curve")
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def icon_rocket(size: int) -> Image.Image:
+    img, d, S = _icon_canvas(size)
+    d.polygon([(S * 0.4, S * 0.86), (S * 0.5, S * 0.98), (S * 0.6, S * 0.86)], fill=(*K["accent"], 255))
+    d.polygon([(S * 0.32, S * 0.62), (S * 0.2, S * 0.84), (S * 0.38, S * 0.78)], fill=(*K["screen_tint"], 255))
+    d.polygon([(S * 0.68, S * 0.62), (S * 0.8, S * 0.84), (S * 0.62, S * 0.78)], fill=(*K["screen_tint"], 255))
+    d.rounded_rectangle((S * 0.36, S * 0.3, S * 0.64, S * 0.86), radius=S * 0.08, fill=(*K["white"], 255))
+    d.ellipse((S * 0.36, S * 0.04, S * 0.64, S * 0.5), fill=(*K["white"], 255))
+    d.ellipse((S * 0.42, S * 0.34, S * 0.58, S * 0.5), fill=(*K["bg_3"], 255))
+    d.ellipse((S * 0.45, S * 0.37, S * 0.55, S * 0.47), fill=(*K["bg_2"], 255))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def icon_controller(size: int) -> Image.Image:
+    img, d, S = _icon_canvas(size)
+    d.rounded_rectangle((S * 0.1, S * 0.3, S * 0.9, S * 0.66), radius=S * 0.18, fill=(*K["white"], 255))
+    d.ellipse((S * 0.06, S * 0.42, S * 0.4, S * 0.86), fill=(*K["white"], 255))
+    d.ellipse((S * 0.6, S * 0.42, S * 0.94, S * 0.86), fill=(*K["white"], 255))
+    w = S * 0.05
+    cx, cy = S * 0.3, S * 0.5
+    d.rectangle((cx - w, cy - 2.6 * w, cx + w, cy + 2.6 * w), fill=(*K["bg_3"], 255))
+    d.rectangle((cx - 2.6 * w, cy - w, cx + 2.6 * w, cy + w), fill=(*K["bg_3"], 255))
+    for bx, by, col in ((0.68, 0.44, K["accent"]), (0.76, 0.52, K["bg_2"]), (0.6, 0.52, K["bg_2"]),
+                        (0.68, 0.6, K["accent"])):
+        d.ellipse((S * bx - w, S * by - w, S * bx + w, S * by + w), fill=(*col, 255))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+ICONS = {"gem": icon_gem, "rocket": icon_rocket, "controller": icon_controller}
+
+
+def product_art(icon: str, size) -> Image.Image:
+    """Brand-made product visual (no third-party logos): gradient tile + icon."""
+    w, h = size
+    art = linear_gradient((w, h), K["bg_2"], K["bg_3"]).convert("RGBA")
+    ring = Image.new("L", (w * 2, h * 2), 0)
+    rd = ImageDraw.Draw(ring)
+    r = int(min(w, h) * 0.78)
+    rd.ellipse((w - r, h - r, w + r, h + r), fill=60)
+    halo = Image.new("RGBA", (w, h), (*K["white"], 0))
+    halo.putalpha(ring.resize((w, h), Image.LANCZOS))
+    art.alpha_composite(halo)
+    ic = ICONS[icon](int(min(w, h) * 0.72))
+    art.alpha_composite(ic, ((w - ic.width) // 2, (h - ic.height) // 2))
+    return art
+
+
+def product_screen(icon, name, tags, desc: str, added: bool) -> Image.Image:
     s = _screen_base()
     pad = 26
     cw, ch = SW - 2 * pad, 360
-    pic = cover_crop(img, (cw, ch), focus_x=focus_x) if img is not None else \
-        linear_gradient((cw, ch), K["bg_2"], K["bg_3"]).convert("RGBA")
+    pic = product_art(icon, (cw, ch))
     pic.putalpha(rounded_mask((cw, ch), 34))
     sh, sp = soft_shadow(pic, blur=14, offset=8, opacity=0.25)
     s.alpha_composite(sh, (pad - sp, TOPBAR + 14 - sp))
@@ -196,7 +265,7 @@ def reviews_screen() -> Image.Image:
     return s
 
 
-def checkout_screen(images, specs, done: bool) -> Image.Image:
+def checkout_screen(specs, done: bool) -> Image.Image:
     s = _screen_base()
     pad = 24
     y = TOPBAR + 16
@@ -204,10 +273,7 @@ def checkout_screen(images, specs, done: bool) -> Image.Image:
     s.alpha_composite(head, (SW - pad - head.width, y))
     y += head.height + 4
     for sp in specs:   # cart line items (thumbnail + name + check)
-        sel = sp.get("image") or {}
-        img = load_image(pick_image(images, sel.get("kind", "banner"), sel.get("index", 0)))
-        th = cover_crop(img, (120, 84), focus_x=sp.get("focus_x", 0.5)) if img is not None else \
-            Image.new("RGBA", (120, 84), (*K["bg_2"], 255))
+        th = product_art(sp["icon"], (120, 84))
         th.putalpha(rounded_mask((120, 84), 18))
         s.alpha_composite(th, (SW - pad - 120, y))
         nm = txt(sp["cart"], "bold", 32)
@@ -324,9 +390,7 @@ def design_all(images: list[ScrapedImage]):
         if kind == "splash":
             sc.screen = splash_screen(logo)
         elif kind == "product":
-            sel = sp.get("image") or {}
-            img = load_image(pick_image(images, sel.get("kind", "banner"), sel.get("index", 0)))
-            args = (img, sp.get("focus_x", 0.5), sp["name"], sp["tags"], sp["desc"])
+            args = (sp["icon"], sp["name"], sp["tags"], sp["desc"])
             sc.screen = product_screen(*args, False)
             sc.screen_after = product_screen(*args, True)
             sc.tap, sc.adds_to_cart = sp["tap"], True
@@ -334,8 +398,8 @@ def design_all(images: list[ScrapedImage]):
         elif kind == "reviews":
             sc.screen = reviews_screen()
         elif kind == "checkout":
-            sc.screen = checkout_screen(images, products, False)
-            sc.screen_after = checkout_screen(images, products, True)
+            sc.screen = checkout_screen(products, False)
+            sc.screen_after = checkout_screen(products, True)
             sc.tap = sp["tap"]
             sc.tap_pos = (SW // 2 + 40, BUTTON_Y + 40 + 54)
         scenes.append(sc)
@@ -550,7 +614,7 @@ def save_previews(logo, scenes, duration) -> list:
     return paths
 
 
-def build_shop_video(images, audio_path=config.AUDIO_PATH, output_path=config.SHOP_OUTPUT_VIDEO,
+def build_shop_video(images, audio_path=config.SHOP_AUDIO_PATH, output_path=config.SHOP_OUTPUT_VIDEO,
                      preview_seconds: float | None = None, previews_only: bool = False):
     logo, scenes = design_all(images)
     audio_len = audio_duration(audio_path)

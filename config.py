@@ -322,24 +322,34 @@ SHOP_REVIEWS = [
     "ربي يسعدهم تعامل طيب وخدمه سريع",
 ]
 
-# desc lines come from the store's own "about us" text
+# Soundtrack: voice-over (ElevenLabs, voice "Reem") + original music
+# composed in tools/make_shop_audio.py (no copyrighted music).
+AUDIO_DIR = ROOT_DIR / "audio"
+SHOP_VOICE_PATH = AUDIO_DIR / "voice_shop.mp3"
+SHOP_AUDIO_PATH = AUDIO_DIR / "content_shop.mp3"
+
+# TikTok-safe copy: no third-party brand names or logos (Discord, Nitro,
+# Steam…), no absolute claims ("the best", "100% guaranteed"), no pressure.
+# Product visuals are drawn icons, not the site banners (they show logos).
+# Timings follow the word timestamps of voice_shop.mp3; desc lines come
+# from the store's own "about us" text.
 SHOP_SCENES = [
-    {"kind": "splash", "start": 0.0, "end": 2.95,
-     "headline": "Fano Store", "sub": "متجرك للخدمات الرقمية"},
-    {"kind": "product", "start": 2.95, "end": 7.95, "tap": 2.0,
-     "headline": "ديسكورد نيترو", "sub": "تفعيل فوري وضمان كامل",
-     "image": {"kind": "banner", "index": 1}, "focus_x": 0.5,
-     "name": "اشتراكات ديسكورد نيترو", "tags": ["تفعيل فوري", "ضمان كامل المدة"], "cart": "نيترو", "desc": "تجربة شراء موثوقة وسريعة"},
-    {"kind": "product", "start": 7.95, "end": 12.65, "tap": 1.9,
-     "headline": "بوستات السيرفر", "sub": "ارفع مستوى سيرفرك",
-     "image": {"kind": "banner", "index": 1}, "focus_x": 0.88,
-     "name": "بوستات السيرفر", "tags": ["تسليم سريع", "مضمونة"], "cart": "بوستات", "desc": "مع دعم فني متواصل"},
-    {"kind": "product", "start": 12.65, "end": 15.85, "tap": 1.4,
-     "headline": "ألعاب ستيم", "sub": "أوف لاين بأسعار مميزة",
-     "image": {"kind": "banner", "index": 2}, "focus_x": 0.5,
-     "name": "خدمات ألعاب ستيم", "tags": ["أوف لاين", "أسعار مميزة"], "cart": "ستيم", "desc": "بجودة عالية وأسعار تنافسية"},
-    {"kind": "reviews", "start": 15.85, "end": 23.7,
-     "headline": "عملاؤنا يقولون", "sub": "ودعمنا معك 24/7"},
-    {"kind": "checkout", "start": 23.7, "end": 26.04, "tap": 0.8,
-     "headline": "اطلب الآن", "sub": "fanoscript.com"},
+    {"kind": "splash", "start": 0.0, "end": 3.8,
+     "headline": "Fano Store", "sub": "خدماتك الرقمية بدون تعب"},
+    {"kind": "product", "start": 3.8, "end": 7.7, "tap": 2.85, "icon": "gem",
+     "headline": "اشتراكات رقمية", "sub": "تختارها وتضيفها بضغطة",
+     "name": "الاشتراكات الرقمية", "tags": ["تفعيل سريع", "دعم متواصل"], "cart": "اشتراك رقمي",
+     "desc": "تجربة شراء موثوقة وسريعة"},
+    {"kind": "product", "start": 7.7, "end": 10.34, "tap": 1.55, "icon": "rocket",
+     "headline": "تعزيز السيرفرات", "sub": "لسيرفرك ومجتمعك",
+     "name": "خدمات تعزيز السيرفر", "tags": ["تسليم سريع", "موثوق"], "cart": "تعزيز سيرفر",
+     "desc": "مع دعم فني متواصل"},
+    {"kind": "product", "start": 10.34, "end": 12.9, "tap": 1.45, "icon": "controller",
+     "headline": "خدمات الألعاب", "sub": "بأسعار مناسبة",
+     "name": "خدمات الألعاب", "tags": ["أسعار مناسبة", "دعم فني"], "cart": "خدمة ألعاب",
+     "desc": "بجودة عالية وأسعار تنافسية"},
+    {"kind": "reviews", "start": 12.9, "end": 18.0,
+     "headline": "تجارب عملائنا", "sub": "والدعم معك أول بأول"},
+    {"kind": "checkout", "start": 18.0, "end": 22.32, "tap": 1.5,
+     "headline": "اطلبها الحين", "sub": "fanoscript.com"},
 ]

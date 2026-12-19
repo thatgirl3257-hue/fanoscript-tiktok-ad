@@ -39,7 +39,8 @@ def main() -> int:
     log.info("Images: %s", ", ".join(f"{im.file}[{im.kind}]" for im in images))
 
     if args.concept == "shop":
-        out = shop_ad.build_shop_video(images, audio_path=args.audio,
+        audio = args.audio if args.audio != config.AUDIO_PATH else config.SHOP_AUDIO_PATH
+        out = shop_ad.build_shop_video(images, audio_path=audio,
                                        output_path=args.output or config.SHOP_OUTPUT_VIDEO,
                                        preview_seconds=args.preview, previews_only=args.previews_only)
         if out:
