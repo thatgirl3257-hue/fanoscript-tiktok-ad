@@ -84,6 +84,7 @@ python main.py
 python tools/make_shop_audio.py     # يركّب الموسيقى الأصلية مع التعليق -> audio/content_shop.mp3
 python main.py --concept shop                     # النسخة الآمنة (الافتراضية) -> output/tiktok_ad_shop_safe.mp4
 python main.py --concept shop --shop-style store  # صور المتجر وأسماء المنتجات -> output/tiktok_ad_shop.mp4
+python main.py --poster                           # صورة ثابتة آمنة (منشور أو غلاف) -> output/poster_shop.jpg
 ```
 
 النسختان بنفس الصوت الجديد والموسيقى والتوقيت. النسخة الآمنة هي الافتراضية (`SHOP_STYLE` في `config.py`). نسخة المتجر فيها صور البنرات وأسماء نيترو/ستيم، وقد جاءها إنذار من تيك توك بسبب شعارات الطرف الثالث — لا تُنشر.

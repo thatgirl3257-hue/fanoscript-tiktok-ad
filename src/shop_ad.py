@@ -644,3 +644,46 @@ def build_shop_video(images, audio_path=config.SHOP_AUDIO_PATH, output_path=conf
     r = ShopRenderer(logo, scenes, duration)
     render_len = min(duration, preview_seconds) if preview_seconds else duration
     return write_video(r.make_frame, render_len, audio_path, audio_len, output_path)
+
+
+# --------------------------------------------------------------------------
+# Still poster (image post / video cover) – same TikTok-safe rules
+# --------------------------------------------------------------------------
+def make_poster(images, path=None) -> Image.Image:
+    """1080x1920 still: headline, the three services, phone with a product page."""
+    logo, scenes = design_all(images)
+    r = ShopRenderer(logo, scenes, scenes[-1].end)
+    f = r._background(3.0)
+    head = txt("خدماتك الرقمية بدون تعب", "headline", 84, color=K["headline"], align="center")
+    _place(f, head, (W - head.width) // 2, 170)
+    y = 170 + head.height - 6
+    labels = [sp["headline"] for sp in shop_scenes() if sp["kind"] == "product"]
+    pills = [small_chip(t, fill=K["white"], ink=K["ink_soft"]) for t in labels]
+    pills = [p.resize((int(p.width * 1.35), int(p.height * 1.35)), Image.LANCZOS) for p in pills]
+    gap = 16
+    total = sum(p.width for p in pills) + gap * (len(pills) - 1)
+    x = (W + total) // 2
+    for p in pills:            # RTL order
+        x -= p.width
+        _place(f, p, x, y + 10)
+        x -= gap
+    product = next(s for s in scenes if s.kind == "product")
+    oy = 40
+    _place(f, r.frame_shadow, PX - r.fs_pad, PY - r.fs_pad + oy)
+    scr = Image.new("RGBA", (SW, SH), (*K["screen"], 255))
+    scr.alpha_composite(product.screen)
+    scr.alpha_composite(Image.new("RGBA", (SW, TOPBAR), (*K["screen"], 235)))
+    scr.alpha_composite(r._topbar(0, 0.0))
+    out = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
+    out.paste(scr, (0, 0), r.hole)
+    _place(f, out, SX, SY + oy)
+    _place(f, r.frame, PX, PY + oy)
+    # website pill over the lower part of the phone
+    pill = small_chip(config.WEBSITE_LABEL, fill=K["accent"], ink=K["white"])
+    pill = pill.resize((int(pill.width * 1.6), int(pill.height * 1.6)), Image.LANCZOS)
+    pill, pad = soft_shadow(pill, blur=16, offset=8, opacity=0.35)
+    _place(f, pill, (W - pill.width) // 2, 1600 - pad)
+    img = f.convert("RGB")
+    if path:
+        img.save(path, quality=95)
+    return img

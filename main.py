@@ -5,7 +5,8 @@
     python main.py --previews-only # only write output/previews/*.png
     python main.py --preview 5     # render only the first 5 seconds
     python main.py --concept light # bright "live design" ad -> output/tiktok_ad_light.mp4
-    python main.py --concept shop  # "your order in 26 seconds" -> output/tiktok_ad_shop.mp4
+    python main.py --concept shop  # phone shopping journey -> output/tiktok_ad_shop_safe.mp4
+    python main.py --poster        # TikTok-safe still image -> output/poster_shop.jpg
 """
 import argparse
 import logging
@@ -28,6 +29,7 @@ def main() -> int:
     parser.add_argument("--audio", type=Path, default=config.AUDIO_PATH, help="audio file (default: content.mp3)")
     parser.add_argument("--output", type=Path, default=None,
                         help="output mp4 path (default depends on --concept)")
+    parser.add_argument("--poster", action="store_true", help="render the TikTok-safe still poster only")
     parser.add_argument("--shop-style", choices=["store", "safe"], default=config.SHOP_STYLE,
                         help="shop concept: store images & names, or TikTok-safe icons")
     parser.add_argument("--concept", choices=["classic", "light", "shop"], default="classic",
@@ -39,6 +41,13 @@ def main() -> int:
 
     images = scraper.scrape(force=args.refresh)
     log.info("Images: %s", ", ".join(f"{im.file}[{im.kind}]" for im in images))
+
+    if args.poster:
+        config.SHOP_STYLE = "safe"
+        path = config.OUTPUT_DIR / "poster_shop.jpg"
+        shop_ad.make_poster(images, path)
+        log.info("Poster: %s", path)
+        return 0
 
     if args.concept == "shop":
         audio = args.audio if args.audio != config.AUDIO_PATH else config.SHOP_AUDIO_PATH
