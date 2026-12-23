@@ -138,6 +138,17 @@ python -m src.banners
 
 أسماء طرق الدفع مكتوبة كنص (بدون نسخ شعارات الشركات)، ومأخوذة من إعدادات المتجر نفسه.
 
+## الأساسيات: الشعارات والألوان والرياكشنات
+
+```bash
+python -m src.brand_kit             # -> brand_kit/ و output/fano_store_basics.zip
+```
+
+- `brand_kit/logos/` الشعار أبيض وبنفسجي وغامق، وأيقونات تطبيق مربعة ودائرية 512 و1024.
+- `brand_kit/colors/` بطاقة الألوان الـ12 و`palette.json`.
+- `brand_kit/images/` صور المتجر من fanoscript.com.
+- `brand_kit/reactions/` 20 رياكشن لسيرفر ديسكورد بهوية المتجر (PNG شفاف 128×128)، والمعاينة في `brand_kit/reactions_preview.png`.
+
 ## الاختبارات
 
 ```bash
