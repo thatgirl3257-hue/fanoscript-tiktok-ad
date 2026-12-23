@@ -1,0 +1,50 @@
+{
+  "brand_purple": {
+    "name_ar": "بنفسجي الهوية",
+    "hex": "#5520A8"
+  },
+  "dark_purple": {
+    "name_ar": "بنفسجي غامق",
+    "hex": "#502985"
+  },
+  "magenta": {
+    "name_ar": "ماجنتا",
+    "hex": "#943999"
+  },
+  "light_lilac": {
+    "name_ar": "ليلكي فاتح",
+    "hex": "#D8ADE3"
+  },
+  "gem_pink": {
+    "name_ar": "وردي الجواهر",
+    "hex": "#F23CD2"
+  },
+  "white": {
+    "name_ar": "أبيض",
+    "hex": "#FFFFFF"
+  },
+  "ground_deep": {
+    "name_ar": "أرضية عميقة",
+    "hex": "#240F5F"
+  },
+  "ground_mid": {
+    "name_ar": "أرضية متوسطة",
+    "hex": "#3B158A"
+  },
+  "light_violet": {
+    "name_ar": "إضاءة بنفسجية",
+    "hex": "#6E2CF2"
+  },
+  "light_soft": {
+    "name_ar": "إضاءة ناعمة",
+    "hex": "#9D6BFF"
+  },
+  "star_violet": {
+    "name_ar": "نجوم وفواصل",
+    "hex": "#7C3AED"
+  },
+  "star_soft": {
+    "name_ar": "خطوط ناعمة",
+    "hex": "#A78BFA"
+  }
+}
